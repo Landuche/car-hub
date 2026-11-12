@@ -6,7 +6,6 @@ import dev.carhub.catalog.domain.Enums.BodyType;
 import dev.carhub.catalog.domain.Enums.Fuel;
 import dev.carhub.catalog.domain.Enums.VersionStatus;
 import dev.carhub.catalog.domain.Version;
-import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Fetch;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
@@ -53,14 +52,17 @@ public final class VersionSpecs {
 
             for (String term : terms(f.q())) {
                 String like = "%" + term + "%";
-                Expression<String> year = root.get("modelYear").as(String.class);
-                and.add(cb.or(
+                List<Predicate> or = new ArrayList<>(List.of(
                         cb.like(cb.lower(brand.get("name")), like),
                         cb.like(cb.lower(model.get("name")), like),
                         cb.like(cb.lower(root.get("name")), like),
-                        cb.like(cb.lower(root.get("generation")), like),
-                        cb.like(year, like)
+                        cb.like(cb.lower(root.get("generation")), like)
                 ));
+                // Termo de 4 dígitos também pode ser o ano-modelo ("bmw 1999").
+                if (term.matches("\\d{4}")) {
+                    or.add(cb.equal(root.get("modelYear"), Short.parseShort(term)));
+                }
+                and.add(cb.or(or.toArray(Predicate[]::new)));
             }
             if (f.brandId() != null) {
                 and.add(cb.equal(brand.get("id"), f.brandId()));

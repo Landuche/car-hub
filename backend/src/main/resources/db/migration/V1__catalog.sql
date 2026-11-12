@@ -9,7 +9,7 @@ CREATE TABLE brand (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name        VARCHAR(80)  NOT NULL,
     slug        VARCHAR(80)  NOT NULL,
-    country     CHAR(2),                                  -- ISO 3166-1 alpha-2 (DE, JP, BR...)
+    country     VARCHAR(2),                               -- ISO 3166-1 alpha-2 (DE, JP, BR...)
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     CONSTRAINT uq_brand_name UNIQUE (name),

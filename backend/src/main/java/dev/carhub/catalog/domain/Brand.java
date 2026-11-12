@@ -23,7 +23,7 @@ public class Brand {
     @Column(nullable = false, length = 80)
     private String slug;
 
-    @Column(length = 2, columnDefinition = "char(2)")
+    @Column(length = 2)
     private String country;
 
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
