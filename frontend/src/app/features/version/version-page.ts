@@ -6,6 +6,8 @@ import { CarArt } from '../../shared/ui/car-art';
 import { BODY_LABEL, FUEL_LABEL, ORIGIN_LABEL } from '../../shared/labels';
 import { money, num, smartNum } from '../../shared/format';
 import { fillSheet } from '../catalog/sheet-schema';
+import { METRIC_ROWS, EFFICIENCY_ROWS } from '../catalog/compare-schema';
+import { CompareStore, versionLabel } from '../../core/compare.store';
 
 /** Ficha da versão: cabeçalho, números-chave e seções recolhíveis. */
 @Component({
@@ -20,6 +22,7 @@ export class VersionPage {
 
   private readonly api = inject(CatalogApi);
   private readonly title = inject(Title);
+  protected readonly compare = inject(CompareStore);
 
   protected readonly version = this.api.version(() => (Number.isFinite(this.id()) ? this.id() : undefined));
 
@@ -42,6 +45,20 @@ export class VersionPage {
       { label: 'Vel. máxima', value: val(s.performance['topSpeedKmh']), unit: 'km/h' },
     ];
   });
+
+  /** Métricas calculadas e autonomia que dá para mostrar (só as preenchidas). */
+  protected readonly derived = computed(() => {
+    const v = this.version.value();
+    if (!v) return [];
+    return [...METRIC_ROWS, ...EFFICIENCY_ROWS.filter((r) => r.key.startsWith('range.'))]
+      .map((row) => ({ row, cell: row.value(v) }))
+      .filter((d) => d.cell !== null);
+  });
+
+  protected toggleCompare(): void {
+    const v = this.version.value();
+    if (v) this.compare.toggle({ id: v.id, label: versionLabel(v) });
+  }
 
   protected readonly body = BODY_LABEL;
   protected readonly fuel = FUEL_LABEL;

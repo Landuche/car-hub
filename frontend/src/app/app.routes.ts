@@ -10,5 +10,10 @@ export const routes: Routes = [
     path: 'versoes/:id',
     loadComponent: () => import('./features/version/version-page').then((m) => m.VersionPage),
   },
+  {
+    path: 'comparar',
+    loadComponent: () => import('./features/compare/compare-page').then((m) => m.ComparePage),
+    title: 'Comparativo — CarHub',
+  },
   { path: '**', redirectTo: '' },
 ];

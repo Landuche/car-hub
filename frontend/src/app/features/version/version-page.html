@@ -55,13 +55,20 @@
       </dl>
 
       <div class="mt-auto flex flex-wrap gap-2 pt-6">
-        <button type="button" class="btn-primary disabled:cursor-not-allowed disabled:opacity-50" disabled
-                title="Chega no próximo marco">
+        @let inCompare = compare.has(v.id);
+        <button type="button" (click)="toggleCompare()" [disabled]="!inCompare && compare.full()"
+                [class]="inCompare ? 'btn-ghost border border-line' : 'btn-primary'"
+                class="disabled:cursor-not-allowed disabled:opacity-50" [attr.aria-pressed]="inCompare">
           <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M8 3v18M16 3v18M3 8h5M16 16h5" />
+            @if (inCompare) { <path d="m5 12 5 5 9-10" /> } @else { <path d="M8 3v18M16 3v18M3 8h5M16 16h5" /> }
           </svg>
-          Adicionar ao comparativo
+          @if (inCompare) { No comparativo } @else if (compare.full()) { Comparativo cheio } @else { Adicionar ao comparativo }
         </button>
+        @if (compare.count()) {
+          <a routerLink="/comparar" [queryParams]="{ v: compare.ids().join(',') }" class="btn-ghost">
+            Ver comparativo <span class="num text-ink-3">{{ compare.count() }}/3</span>
+          </a>
+        }
       </div>
     </div>
   </section>
@@ -78,6 +85,26 @@
       </div>
     }
   </section>
+
+  <!-- Números calculados -->
+  @if (derived().length) {
+    <section class="mt-12">
+      <h2 class="mb-4 text-xl font-semibold tracking-tight">Números calculados</h2>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        @for (d of derived(); track d.row.key) {
+          <div class="card p-4" [attr.title]="d.row.hint">
+            <p class="text-xs text-ink-3">{{ d.row.label }}</p>
+            <p class="num mt-1 text-xl font-semibold">
+              {{ d.cell!.text }}<span class="ml-1 text-xs font-normal text-ink-3">{{ d.cell!.unit }}</span>
+            </p>
+            @if (d.cell!.note || d.row.hint) {
+              <p class="mt-0.5 text-[11px] leading-tight text-ink-3">{{ d.cell!.note ?? d.row.hint }}</p>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
 
   <!-- Ficha técnica -->
   <section class="mt-12">

@@ -1,0 +1,125 @@
+import { ConsumptionPick, DerivedMetrics, Mark, RangeFigure, VersionDetail } from '../../core/api/catalog.models';
+import { ENERGY_LABEL } from '../../shared/labels';
+import { num, smartNum } from '../../shared/format';
+import { SHEET_SCHEMA } from './sheet-schema';
+
+/** Uma célula do comparativo: número/texto, unidade e uma nota opcional ("gasolina"). */
+export interface Cell {
+  text: string;
+  unit?: string;
+  note?: string;
+}
+
+export interface CompareRow {
+  /** Mesma chave do backend ("engine.power"), usada para buscar as marcas. */
+  key: string;
+  label: string;
+  hint?: string;
+  value: (v: VersionDetail) => Cell | null;
+}
+
+export interface CompareSection {
+  id: string;
+  title: string;
+  rows: CompareRow[];
+}
+
+const pick = (p: ConsumptionPick | null): Cell | null =>
+  p ? { text: smartNum(p.value), unit: p.unit, note: ENERGY_LABEL[p.energy] } : null;
+
+function bestRange(v: VersionDetail, situation: keyof Pick<RangeFigure, 'cityKm' | 'highwayKm'>): Cell | null {
+  const best = v.metrics.range
+    .filter((r) => r[situation] !== null)
+    .reduce<RangeFigure | null>((acc, r) => (!acc || r[situation]! > acc[situation]! ? r : acc), null);
+  return best ? { text: num(best[situation]!), unit: 'km', note: ENERGY_LABEL[best.energy] } : null;
+}
+
+function metric(key: keyof DerivedMetrics, unit: string, label: string, hint?: string): CompareRow {
+  return {
+    key: `metrics.${key}`,
+    label,
+    hint,
+    value: (v) => {
+      const x = v.metrics[key];
+      return typeof x === 'number' ? { text: smartNum(x), unit } : null;
+    },
+  };
+}
+
+/** Números calculados — também aparecem na ficha da versão. */
+export const METRIC_ROWS: CompareRow[] = [
+  metric('weightToPowerKgPerCv', 'kg/cv', 'Peso / potência', 'Quanto peso cada cavalo carrega. Menor é melhor.'),
+  metric('weightToTorqueKgPerKgfm', 'kg/kgfm', 'Peso / torque', 'Menor é melhor.'),
+  metric('specificPowerCvPerL', 'cv/l', 'Potência específica', 'Potência por litro de cilindrada.'),
+  metric('specificTorqueKgfmPerL', 'kgfm/l', 'Torque específico', 'Torque por litro de cilindrada.'),
+  metric('unitDisplacementCc', 'cm³', 'Cilindrada unitária', 'Cilindrada de cada cilindro.'),
+  metric('sidewallFrontMm', 'mm', 'Altura do flanco (diant.)', 'Largura × perfil do pneu.'),
+];
+
+/** Consumo e autonomia: cada carro entra com o seu melhor número. */
+export const EFFICIENCY_ROWS: CompareRow[] = [
+  { key: 'consumption.city', label: 'Consumo urbano', hint: 'Melhor número do carro.', value: (v) => pick(v.metrics.bestCity) },
+  { key: 'consumption.highway', label: 'Consumo rodoviário', hint: 'Melhor número do carro.', value: (v) => pick(v.metrics.bestHighway) },
+  { key: 'range.city', label: 'Autonomia urbana', hint: 'Tanque × consumo.', value: (v) => bestRange(v, 'cityKm') },
+  { key: 'range.highway', label: 'Autonomia rodoviária', hint: 'Tanque × consumo.', value: (v) => bestRange(v, 'highwayKm') },
+];
+
+/** Seções do comparativo: a ficha (mesmo SHEET_SCHEMA da versão) + consumo e métricas. */
+export const COMPARE_SCHEMA: CompareSection[] = [
+  ...SHEET_SCHEMA.filter((s) => !s.dynamicRows).map((s) => ({
+    id: s.id,
+    title: s.title,
+    rows: s.fields.map<CompareRow>((f) => ({
+      key: `${s.id}.${f.key}`,
+      label: f.label,
+      value: (v) => {
+        const text = f.value(v.sheet);
+        return text === null ? null : { text, unit: f.unit };
+      },
+    })),
+  })),
+  { id: 'efficiency', title: 'Consumo e autonomia', rows: EFFICIENCY_ROWS },
+  { id: 'metrics', title: 'Números calculados', rows: METRIC_ROWS },
+];
+
+export interface FilledRow {
+  row: CompareRow;
+  cells: (Cell | null)[];
+  marks: (Mark | null)[];
+  /** Todos os carros com o mesmo valor (um sem dado conta como diferença). */
+  same: boolean;
+}
+
+export interface FilledCompareSection {
+  section: CompareSection;
+  rows: FilledRow[];
+}
+
+/**
+ * Monta a tabela: some com linhas sem dado em nenhum carro e, com
+ * `onlyDiff`, com as linhas em que todos são iguais.
+ */
+export function fillComparison(
+  versions: VersionDetail[],
+  marks: Record<string, (Mark | null)[]>,
+  onlyDiff: boolean,
+): FilledCompareSection[] {
+  return COMPARE_SCHEMA.map((section) => ({
+    section,
+    rows: section.rows
+      .map<FilledRow>((row) => {
+        const cells = versions.map((v) => row.value(v));
+        const present = cells.map(cellKey);
+        return {
+          row,
+          cells,
+          marks: marks[row.key] ?? versions.map(() => null),
+          same: new Set(present).size === 1,
+        };
+      })
+      .filter((r) => r.cells.some((c) => c !== null))
+      .filter((r) => !onlyDiff || versions.length < 2 || !r.same),
+  })).filter((s) => s.rows.length > 0);
+}
+
+const cellKey = (c: Cell | null) => (c ? `${c.text}|${c.unit ?? ''}|${c.note ?? ''}` : '');

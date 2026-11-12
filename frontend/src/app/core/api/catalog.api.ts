@@ -1,6 +1,6 @@
 import { HttpParams, httpResource } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Brand, Page, SearchFilter, VersionDetail, VersionSummary } from './catalog.models';
+import { Brand, Comparison, Page, SearchFilter, VersionDetail, VersionSummary } from './catalog.models';
 
 /**
  * Leituras do catálogo como httpResource: cada chamada devolve um recurso
@@ -20,6 +20,13 @@ export class CatalogApi {
     return httpResource<VersionDetail>(() => {
       const v = id();
       return v ? `/api/versions/${v}` : undefined;
+    });
+  }
+
+  compare(ids: () => number[]) {
+    return httpResource<Comparison>(() => {
+      const v = ids();
+      return v.length ? { url: '/api/compare', params: { ids: v.join(',') } } : undefined;
     });
   }
 

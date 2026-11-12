@@ -71,9 +71,45 @@ export interface VersionDetail {
   fipeCode: string | null;
   photoUrl: string | null;
   sheet: TechnicalSheet;
+  metrics: DerivedMetrics;
   fipePriceCents: number | null;
   ratingAverage: number | null;
   ratingCount: number;
+}
+
+/** Números calculados no backend a partir da ficha (null quando falta entrada). */
+export interface DerivedMetrics {
+  weightToPowerKgPerCv: number | null;
+  weightToTorqueKgPerKgfm: number | null;
+  specificPowerCvPerL: number | null;
+  specificTorqueKgfmPerL: number | null;
+  unitDisplacementCc: number | null;
+  sidewallFrontMm: number | null;
+  bestCity: ConsumptionPick | null;
+  bestHighway: ConsumptionPick | null;
+  range: RangeFigure[];
+}
+
+export interface ConsumptionPick {
+  energy: Energy;
+  value: number;
+  unit: string;
+}
+
+export interface RangeFigure {
+  energy: Energy;
+  cityKm: number | null;
+  highwayKm: number | null;
+}
+
+export type Mark = 'BEST' | 'MID' | 'WORST';
+export type Direction = 'HIGHER_IS_BETTER' | 'LOWER_IS_BETTER' | 'NEUTRAL';
+
+/** GET /api/compare: marcas por chave de atributo, uma por versão (na ordem pedida). */
+export interface Comparison {
+  versions: VersionDetail[];
+  marks: Record<string, (Mark | null)[]>;
+  directions: Record<string, Direction>;
 }
 
 export interface SearchFilter {

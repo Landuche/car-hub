@@ -1,0 +1,176 @@
+<section class="flex flex-col gap-4 pt-8 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <h1 class="text-3xl font-semibold tracking-tight">Comparativo</h1>
+    <p class="mt-1 text-sm text-ink-2">Até {{ max }} versões lado a lado. Verde é o melhor número, vermelho o pior.</p>
+  </div>
+
+  @if (versions().length) {
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="btn-ghost h-9 cursor-pointer gap-2.5 px-3 select-none">
+        <span class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition"
+              [class.bg-accent]="onlyDiff()" [class.bg-line]="!onlyDiff()">
+          <input type="checkbox" class="peer sr-only" [checked]="onlyDiff()" (change)="onlyDiff.set(!onlyDiff())"
+                 [disabled]="versions().length < 2" />
+          <span class="absolute left-0.5 size-4 rounded-full bg-white shadow transition-transform"
+                [class.translate-x-4]="onlyDiff()"></span>
+        </span>
+        <span class="text-sm">Só diferenças</span>
+      </label>
+      <button type="button" class="btn-ghost h-9 px-3 text-sm" (click)="copyLink()">
+        <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          @if (copied()) { <path d="m5 12 5 5 9-10" /> } @else {
+            <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+          }
+        </svg>
+        {{ copied() ? 'Link copiado' : 'Copiar link' }}
+      </button>
+      <button type="button" class="btn-ghost h-9 px-3 text-sm text-ink-3" (click)="clear()">Limpar</button>
+    </div>
+  }
+</section>
+
+@if (!ids().length) {
+  <!-- Vazio -->
+  <div class="card mt-8 flex flex-col items-center px-6 py-16 text-center">
+    <div class="flex -space-x-3" aria-hidden="true">
+      @for (i of [0, 1, 2]; track i) {
+        <div class="grid size-14 place-items-center rounded-2xl border border-dashed border-line bg-surface-2 text-ink-3"
+             [style.transform]="'rotate(' + (i - 1) * 6 + 'deg)'">
+          <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <path d="M5 16h14l-1.5-5.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5zM7 19v-3M17 19v-3" />
+          </svg>
+        </div>
+      }
+    </div>
+    <p class="mt-6 text-lg font-medium">Escolha a primeira versão</p>
+    <p class="mt-1 max-w-sm text-sm text-ink-2">
+      Busque aqui ou use “Adicionar ao comparativo” na ficha de qualquer versão.
+    </p>
+    <app-version-picker class="mt-6 w-full max-w-md text-left" (picked)="add($event)" />
+  </div>
+} @else if (comparison.error()) {
+  <div class="card mt-8 flex flex-col items-center gap-3 px-6 py-16 text-center">
+    <p class="text-lg font-medium">Não deu para montar esse comparativo.</p>
+    <p class="text-sm text-ink-2">Alguma das versões do link não existe mais ou foi arquivada.</p>
+    <button type="button" class="btn-primary mt-2" (click)="clear()">Começar de novo</button>
+  </div>
+} @else if (!comparison.hasValue()) {
+  <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-busy="true">
+    @for (i of [0, 1, 2, 3]; track i) {
+      <div class="h-44 animate-pulse rounded-2xl bg-surface-2" [class.hidden]="i > 1" [class.sm:block]="i > 1"></div>
+    }
+  </div>
+} @else {
+  <div class="mt-6 [--label-col:8.25rem] sm:[--label-col:13rem]">
+    <!-- Cabeçalho fixo com os carros (rola junto com a tabela no eixo X) -->
+    <div class="sticky top-16 z-30 -mx-4 border-b border-line/70 bg-bg/95 backdrop-blur-xl sm:mx-0">
+      <div #head class="relative overflow-hidden px-4 sm:px-0">
+        <div class="grid gap-x-3 py-3" [style.grid-template-columns]="columns()" [style.min-width]="minWidth()">
+          <div class="flex items-end pb-1">
+            <p class="num text-xs text-ink-3">{{ versions().length }} de {{ max }}</p>
+          </div>
+
+          @for (v of versions(); track v.id) {
+            <article class="relative flex min-w-0 flex-col gap-2">
+              <a [routerLink]="['/versoes', v.id]" class="group block">
+                <app-car-art class="card hidden aspect-[16/9] rounded-xl transition group-hover:border-ink/20"
+                             [class.sm:block]="!compact()"
+                             [photoUrl]="v.photoUrl" [label]="v.brand.name + ' ' + v.model.name + ' ' + v.name"
+                             [bodyType]="v.model.bodyType" />
+                <p class="truncate text-[11px] font-medium tracking-wider text-ink-3 uppercase" [class.sm:mt-2]="!compact()">{{ v.brand.name }}</p>
+                <p class="truncate text-sm leading-snug font-semibold group-hover:text-accent">
+                  {{ v.model.name }} <span class="text-ink-2">{{ v.name }}</span>
+                </p>
+              </a>
+              <p class="num text-xs text-ink-3">
+                {{ v.year }}@if (v.fipePriceCents !== null) { · {{ money(v.fipePriceCents) }} }
+              </p>
+              <button type="button" (click)="remove(v.id)"
+                      class="absolute right-1 grid size-7 place-items-center rounded-full border border-line bg-surface/90 text-ink-2 shadow-sm backdrop-blur transition hover:text-worst max-sm:bottom-0"
+                      [class.sm:top-1]="!compact()" [class.sm:bottom-0]="compact()"
+                      [attr.aria-label]="'Remover ' + v.model.name + ' ' + v.name + ' do comparativo'">
+                <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </article>
+          }
+
+          @if (versions().length < max) {
+            <div class="flex min-w-0 flex-col justify-end gap-2 rounded-xl border border-dashed border-line p-3">
+              <p class="text-xs font-medium text-ink-2">Adicionar versão</p>
+              <app-version-picker placeholder="Buscar…" [exclude]="ids()" (picked)="add($event)" />
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabela -->
+    <div #body class="relative -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0" (scroll)="syncScroll(head, body)">
+      <div [style.min-width]="minWidth()">
+      @for (s of sections(); track s.section.id) {
+        <section class="mt-8 first:mt-6" [attr.aria-label]="s.section.title">
+          <div class="grid" [style.grid-template-columns]="columns()">
+            <h2 class="sticky left-0 col-span-full w-max pb-2 text-xs font-semibold tracking-wider text-ink-3 uppercase">
+              {{ s.section.title }}
+            </h2>
+          </div>
+
+          <div class="card overflow-clip">
+            @for (r of s.rows; track r.row.key) {
+              <div class="grid items-stretch gap-x-3 border-t border-line/70 first:border-t-0"
+                   [style.grid-template-columns]="columns()">
+                <div class="sticky left-0 z-10 flex flex-col justify-center border-r border-line/70 bg-surface px-3 py-2.5 sm:px-4">
+                  <span class="text-[13px] leading-tight text-ink-2 sm:text-sm">{{ r.row.label }}</span>
+                  @if (r.row.hint) {
+                    <span class="mt-0.5 hidden text-[11px] leading-tight text-ink-3 sm:block">{{ r.row.hint }}</span>
+                  }
+                </div>
+
+                @for (c of r.cells; track $index; let i = $index) {
+                  @let m = r.marks[i];
+                  <div class="py-1.5">
+                    <div class="flex h-full items-center gap-2 rounded-lg px-3 py-1.5 tabular-nums"
+                         [class.bg-best-soft]="m === 'BEST'"
+                         [class.bg-worst-soft]="m === 'WORST'">
+                      @if (c) {
+                        <div class="min-w-0 flex-1">
+                          <p class="text-sm font-medium">
+                            {{ c.text }}@if (c.unit) {<span class="ml-1 text-xs font-normal text-ink-3">{{ c.unit }}</span>}
+                          </p>
+                          @if (c.note) { <p class="text-[11px] text-ink-3">{{ c.note }}</p> }
+                        </div>
+                        @if (m) {
+                          <span class="size-2 shrink-0 rounded-full" [class.bg-best]="m === 'BEST'"
+                                [class.bg-mid]="m === 'MID'" [class.bg-worst]="m === 'WORST'"
+                                [attr.title]="markLabel[m]"></span>
+                          <span class="sr-only">({{ markLabel[m] }})</span>
+                        }
+                      } @else {
+                        <span class="text-sm text-ink-3">—</span>
+                      }
+                    </div>
+                  </div>
+                }
+                @if (versions().length < max) { <div></div> }
+              </div>
+            }
+          </div>
+        </section>
+      } @empty {
+        <p class="card mt-6 px-6 py-10 text-center text-sm text-ink-2">
+          @if (onlyDiff()) { Nenhuma diferença nos campos preenchidos. } @else { Essas versões ainda não têm ficha preenchida. }
+        </p>
+      }
+
+      <div class="mt-6 flex flex-wrap items-center gap-4 text-xs text-ink-3">
+        <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-best"></span>melhor</span>
+        <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-mid"></span>intermediário</span>
+        <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-worst"></span>pior</span>
+        <span>Sem cor: empate, dado faltando, unidades diferentes ou atributo sem “melhor”.</span>
+      </div>
+      </div>
+    </div>
+  </div>
+}

@@ -1,15 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
+import { CompareStore } from './core/compare.store';
 import { ThemeService } from './core/theme.service';
+import { CompareTray } from './features/compare/compare-tray';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CompareTray],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="sticky top-0 z-40 border-b border-line/70 bg-bg/80 backdrop-blur-xl">
       <nav class="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
-        <a routerLink="/" class="group mr-4 flex items-center gap-2.5" aria-label="CarHub — início">
+        <a routerLink="/" class="group mr-1 flex items-center gap-2.5 sm:mr-4" aria-label="CarHub — início">
           <svg viewBox="0 0 32 32" class="size-8" aria-hidden="true">
             <rect width="32" height="32" rx="9" class="fill-ink" />
             <path d="M8 21a8 8 0 1 1 16 0" fill="none" class="stroke-bg" stroke-width="2.5" stroke-linecap="round" />
@@ -22,9 +26,14 @@ import { ThemeService } from './core/theme.service';
 
         <a routerLink="/" routerLinkActive="!text-ink bg-surface-2" [routerLinkActiveOptions]="{ exact: true }"
            class="btn-ghost h-9 px-3">Explorar</a>
-        <span class="btn-ghost h-9 cursor-default px-3 opacity-50" title="Chega no próximo marco">
+        <a routerLink="/comparar" routerLinkActive="!text-ink bg-surface-2" class="btn-ghost h-9 gap-2 px-3">
           Comparar
-        </span>
+          @if (compare.count()) {
+            <span class="num grid size-5 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-ink">
+              {{ compare.count() }}
+            </span>
+          }
+        </a>
 
         <div class="flex-1"></div>
 
@@ -48,6 +57,10 @@ import { ThemeService } from './core/theme.service';
       <router-outlet />
     </main>
 
+    @if (compare.count() && !onComparePage()) {
+      <app-compare-tray />
+    }
+
     <footer class="border-t border-line/70">
       <div class="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-8 text-xs text-ink-3 sm:flex-row sm:justify-between sm:px-6">
         <span>CarHub — fichas cadastradas pela comunidade e pelo admin.</span>
@@ -58,4 +71,14 @@ import { ThemeService } from './core/theme.service';
 })
 export class App {
   protected readonly theme = inject(ThemeService);
+  protected readonly compare = inject(CompareStore);
+
+  private readonly router = inject(Router);
+  protected readonly onComparePage = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects.startsWith('/comparar')),
+    ),
+    { initialValue: false },
+  );
 }
