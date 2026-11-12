@@ -1,4 +1,4 @@
-import { BodyType, Fuel, Origin, Propulsion } from '../core/api/catalog.models';
+import { BodyType, Energy, Fuel, Origin } from '../core/api/catalog.models';
 
 export const BODY_LABEL: Record<BodyType, string> = {
   SEDAN: 'Sedã',
@@ -15,13 +15,16 @@ export const FUEL_LABEL: Record<Fuel, string> = {
   ETHANOL: 'Etanol',
   FLEX: 'Flex',
   DIESEL: 'Diesel',
+  HYBRID: 'Híbrido',
+  PLUG_IN_HYBRID: 'Híbrido plug-in',
   ELECTRIC: 'Elétrico',
 };
 
-export const PROPULSION_LABEL: Record<Propulsion, string> = {
-  COMBUSTION: 'Combustão',
-  HYBRID: 'Híbrido',
-  ELECTRIC: 'Elétrico',
+export const ENERGY_LABEL: Record<Energy, string> = {
+  GASOLINE: 'gasolina',
+  ETHANOL: 'etanol',
+  DIESEL: 'diesel',
+  ELECTRICITY: 'eletricidade',
 };
 
 export const ORIGIN_LABEL: Record<Origin, string> = {

@@ -5,15 +5,18 @@ import dev.carhub.catalog.domain.CarModel;
 import dev.carhub.catalog.domain.Enums.BodyType;
 import dev.carhub.catalog.domain.Enums.Fuel;
 import dev.carhub.catalog.domain.Enums.Origin;
-import dev.carhub.catalog.domain.Enums.Propulsion;
+import dev.carhub.catalog.domain.Enums.Energy;
 import dev.carhub.catalog.domain.TechnicalSheet;
 import dev.carhub.catalog.domain.Version;
 import dev.carhub.catalog.domain.sheet.SheetSections.Chassis;
-import dev.carhub.catalog.domain.sheet.SheetSections.Consumption;
+import dev.carhub.catalog.domain.sheet.SheetSections.ConsumptionFigure;
 import dev.carhub.catalog.domain.sheet.SheetSections.Dimensions;
 import dev.carhub.catalog.domain.sheet.SheetSections.Drive;
 import dev.carhub.catalog.domain.sheet.SheetSections.Engine;
 import dev.carhub.catalog.domain.sheet.SheetSections.Performance;
+
+import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * Contratos da API pública do catálogo.
@@ -65,14 +68,22 @@ public final class CatalogDtos {
             Drive drive,
             Chassis chassis,
             Dimensions dimensions,
-            Consumption consumption
+            List<ConsumptionDto> consumption
     ) {
         static SheetDto of(TechnicalSheet s) {
-            return new SheetDto(s.performance(), s.engine(), s.drive(), s.chassis(), s.dimensions(), s.consumption());
+            return new SheetDto(s.performance(), s.engine(), s.drive(), s.chassis(), s.dimensions(),
+                    s.consumption().stream().map(ConsumptionDto::of).toList());
         }
 
         static final SheetDto EMPTY = new SheetDto(Performance.EMPTY, Engine.EMPTY, Drive.EMPTY,
-                Chassis.EMPTY, Dimensions.EMPTY, Consumption.EMPTY);
+                Chassis.EMPTY, Dimensions.EMPTY, List.of());
+    }
+
+    /** Consumo de uma fonte de energia, já com a unidade (km/l ou km/kWh). */
+    public record ConsumptionDto(Energy energy, BigDecimal city, BigDecimal highway, String unit) {
+        static ConsumptionDto of(ConsumptionFigure f) {
+            return new ConsumptionDto(f.energy(), f.city(), f.highway(), f.energy().unit());
+        }
     }
 
     public record VersionDetail(
@@ -83,7 +94,6 @@ public final class CatalogDtos {
             String slug,
             int year,
             String generation,
-            Propulsion propulsion,
             Fuel fuel,
             Origin origin,
             String fipeCode,
@@ -96,7 +106,7 @@ public final class CatalogDtos {
         static VersionDetail of(Version v, SheetDto sheet) {
             CarModel m = v.getModel();
             return new VersionDetail(v.getId(), BrandDto.of(m.getBrand()), ModelDto.of(m), v.getName(), v.getSlug(),
-                    v.getModelYear(), v.getGeneration(), v.getPropulsion(), v.getFuel(), v.getOrigin(),
+                    v.getModelYear(), v.getGeneration(), v.getFuel(), v.getOrigin(),
                     v.getFipeCode(), Media.url(v.getMainPhoto()), sheet, null, null, 0);
         }
     }

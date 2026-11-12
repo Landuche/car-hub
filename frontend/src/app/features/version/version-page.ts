@@ -3,7 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { CarArt } from '../../shared/ui/car-art';
-import { BODY_LABEL, FUEL_LABEL, ORIGIN_LABEL, PROPULSION_LABEL } from '../../shared/labels';
+import { BODY_LABEL, FUEL_LABEL, ORIGIN_LABEL } from '../../shared/labels';
 import { money, num, smartNum } from '../../shared/format';
 import { fillSheet } from '../catalog/sheet-schema';
 
@@ -46,7 +46,6 @@ export class VersionPage {
   protected readonly body = BODY_LABEL;
   protected readonly fuel = FUEL_LABEL;
   protected readonly origin = ORIGIN_LABEL;
-  protected readonly propulsion = PROPULSION_LABEL;
   protected readonly money = money;
   protected readonly num = num;
 

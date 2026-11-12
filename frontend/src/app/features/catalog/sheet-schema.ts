@@ -1,6 +1,6 @@
 import { TechnicalSheet } from '../../core/api/catalog.models';
-import { ENUM_LABEL } from '../../shared/labels';
-import { rpmRange, smartNum } from '../../shared/format';
+import { ENERGY_LABEL, ENUM_LABEL } from '../../shared/labels';
+import { smartNum } from '../../shared/format';
 
 /**
  * Descrição única da ficha técnica: seções, rótulos, unidades e formatação.
@@ -18,9 +18,11 @@ export interface SheetSection {
   id: keyof TechnicalSheet;
   title: string;
   fields: SheetField[];
+  /** Seções cujas linhas dependem dos dados (ex.: consumo, uma linha por energia). */
+  dynamicRows?: (s: TechnicalSheet) => { field: SheetField; value: string }[];
 }
 
-type Sec = keyof TechnicalSheet;
+type Sec = Exclude<keyof TechnicalSheet, 'consumption'>;
 
 const raw = (s: TechnicalSheet, sec: Sec, key: string) => s[sec]?.[key] ?? null;
 
@@ -98,14 +100,12 @@ export const SHEET_SCHEMA: SheetSection[] = [
       {
         key: 'power',
         label: 'Potência máxima',
-        value: (s) => withRpm(raw(s, 'engine', 'powerCv'), raw(s, 'engine', 'powerEthanolCv'), 'cv',
-          rpmRange(raw(s, 'engine', 'powerRpmFrom'), raw(s, 'engine', 'powerRpmTo'))),
+        value: (s) => atRpm(raw(s, 'engine', 'powerCv'), 'cv', raw(s, 'engine', 'powerRpm')),
       },
       {
         key: 'torque',
         label: 'Torque máximo',
-        value: (s) => withRpm(raw(s, 'engine', 'torqueKgfm'), raw(s, 'engine', 'torqueEthanolKgfm'), 'kgfm',
-          rpmRange(raw(s, 'engine', 'torqueRpmFrom'), raw(s, 'engine', 'torqueRpmTo'))),
+        value: (s) => atRpm(raw(s, 'engine', 'torqueKgfm'), 'kgfm', raw(s, 'engine', 'torqueRpm')),
       },
       { key: 'maxRpm', label: 'Rotação máxima', unit: 'rpm', value: n('engine', 'maxRpm') },
     ],
@@ -153,37 +153,46 @@ export const SHEET_SCHEMA: SheetSection[] = [
   {
     id: 'consumption',
     title: 'Consumo',
-    fields: [
-      { key: 'cityKml', label: 'Urbano (gasolina)', unit: 'km/l', value: n('consumption', 'cityKml') },
-      { key: 'highwayKml', label: 'Rodoviário (gasolina)', unit: 'km/l', value: n('consumption', 'highwayKml') },
-      { key: 'cityEthanolKml', label: 'Urbano (etanol)', unit: 'km/l', value: n('consumption', 'cityEthanolKml') },
-      { key: 'highwayEthanolKml', label: 'Rodoviário (etanol)', unit: 'km/l', value: n('consumption', 'highwayEthanolKml') },
-    ],
+    fields: [],
+    dynamicRows: (s) =>
+      (s.consumption ?? []).flatMap((c) => {
+        const rows: { field: SheetField; value: string }[] = [];
+        const energy = ENERGY_LABEL[c.energy] ?? c.energy;
+        if (c.city !== null) {
+          rows.push({ field: { key: `${c.energy}-city`, label: `Urbano (${energy})`, unit: c.unit, value: () => null }, value: smartNum(c.city) });
+        }
+        if (c.highway !== null) {
+          rows.push({ field: { key: `${c.energy}-highway`, label: `Rodoviário (${energy})`, unit: c.unit, value: () => null }, value: smartNum(c.highway) });
+        }
+        return rows;
+      }),
   },
 ];
 
-/** "140 cv (G) / 138 cv (E) a 6.300 rpm" — etanol só aparece em flex. */
-function withRpm(main: unknown, ethanol: unknown, unit: string, rpm: string | null): string | null {
-  if (typeof main !== 'number') return null;
-  let out = typeof ethanol === 'number'
-    ? `${smartNum(main)} ${unit} (G) / ${smartNum(ethanol)} ${unit} (E)`
-    : `${smartNum(main)} ${unit}`;
-  if (rpm) out += ` a ${rpm} rpm`;
-  return out;
+/** "140 cv a 6.300 rpm". */
+function atRpm(value: unknown, unit: string, rpm: unknown): string | null {
+  if (typeof value !== 'number') return null;
+  const base = `${smartNum(value)} ${unit}`;
+  return typeof rpm === 'number' ? `${base} a ${smartNum(rpm)} rpm` : base;
 }
 
 export interface FilledSection {
   section: SheetSection;
   rows: { field: SheetField; value: string }[];
+  /** Total de campos possíveis (em seções dinâmicas, o que existe). */
+  total: number;
 }
 
 /** Só os campos preenchidos de cada seção (vazio não vira um mar de "—"). */
 export function fillSheet(sheet: TechnicalSheet): FilledSection[] {
-  return SHEET_SCHEMA.map((section) => ({
-    section,
-    rows: section.fields
+  return SHEET_SCHEMA.map((section) => {
+    if (section.dynamicRows) {
+      const rows = section.dynamicRows(sheet);
+      return { section, rows, total: rows.length };
+    }
+    const rows = section.fields
       .map((field) => ({ field, value: field.value(sheet) }))
-      .filter((r): r is { field: SheetField; value: string } => r.value !== null),
-  }));
+      .filter((r): r is { field: SheetField; value: string } => r.value !== null);
+    return { section, rows, total: section.fields.length };
+  });
 }
-

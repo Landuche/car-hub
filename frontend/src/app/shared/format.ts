@@ -21,9 +21,3 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL',
 export function money(cents: number): string {
   return brl.format(cents / 100);
 }
-
-/** Faixa de rotação: 5.500 rpm, ou 1.500–4.500 rpm. */
-export function rpmRange(from: unknown, to: unknown): string | null {
-  if (typeof from !== 'number') return null;
-  return typeof to === 'number' && to !== from ? `${num(from)}–${num(to)}` : num(from);
-}

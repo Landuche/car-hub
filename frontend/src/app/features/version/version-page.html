@@ -31,7 +31,6 @@
         @if (v.generation) { <span class="chip">{{ v.generation }}</span> }
         <span class="chip">{{ body[v.model.bodyType] }}</span>
         <span class="chip">{{ fuel[v.fuel] }}</span>
-        <span class="chip">{{ propulsion[v.propulsion] }}</span>
         @if (v.origin) { <span class="chip">{{ origin[v.origin] }}</span> }
       </div>
 
@@ -92,7 +91,7 @@
         <details class="group" [open]="s.rows.length > 0">
           <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-4 transition hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
             <span class="flex-1 font-medium">{{ s.section.title }}</span>
-            <span class="num text-xs text-ink-3">{{ s.rows.length }}/{{ s.section.fields.length }}</span>
+            <span class="num text-xs text-ink-3">{{ s.rows.length }}/{{ s.total }}</span>
             <svg viewBox="0 0 24 24" class="size-4 text-ink-3 transition-transform group-open:rotate-180" fill="none"
                  stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6" /></svg>
           </summary>

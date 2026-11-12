@@ -2,7 +2,6 @@ package dev.carhub.catalog.domain;
 
 import dev.carhub.catalog.domain.Enums.Fuel;
 import dev.carhub.catalog.domain.Enums.Origin;
-import dev.carhub.catalog.domain.Enums.Propulsion;
 import dev.carhub.catalog.domain.Enums.VersionStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -48,10 +47,6 @@ public class Version {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private Propulsion propulsion;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
     private Fuel fuel;
 
     @Enumerated(EnumType.STRING)
@@ -77,13 +72,11 @@ public class Version {
     protected Version() {
     }
 
-    public Version(CarModel model, short modelYear, String name, String slug,
-                   Propulsion propulsion, Fuel fuel) {
+    public Version(CarModel model, short modelYear, String name, String slug, Fuel fuel) {
         this.model = model;
         this.modelYear = modelYear;
         this.name = name;
         this.slug = slug;
-        this.propulsion = propulsion;
         this.fuel = fuel;
     }
 
@@ -109,10 +102,6 @@ public class Version {
 
     public String getGeneration() {
         return generation;
-    }
-
-    public Propulsion getPropulsion() {
-        return propulsion;
     }
 
     public Fuel getFuel() {

@@ -2,7 +2,7 @@ import { TechnicalSheet } from '../../core/api/catalog.models';
 import { fillSheet } from './sheet-schema';
 
 const empty = (): TechnicalSheet => ({
-  performance: {}, engine: {}, drive: {}, chassis: {}, dimensions: {}, consumption: {},
+  performance: {}, engine: {}, drive: {}, chassis: {}, dimensions: {}, consumption: [],
 });
 
 function row(sheet: TechnicalSheet, key: string): string | undefined {
@@ -20,10 +20,25 @@ describe('fillSheet', () => {
     expect(row(s, 'cylinders')).toBe('6 em linha');
   });
 
-  it('formats flex power with both fuels and an rpm range', () => {
+  it('formats power and torque at a single rpm', () => {
     const s = empty();
-    s.engine = { powerCv: 140, powerEthanolCv: 138.5, powerRpmFrom: 6200, powerRpmTo: 6300 };
-    expect(row(s, 'power')).toBe('140 cv (G) / 138,5 cv (E) a 6.200–6.300 rpm');
+    s.engine = { powerCv: 140, powerRpm: 6300, torqueKgfm: 17.7 };
+    expect(row(s, 'power')).toBe('140 cv a 6.300 rpm');
+    expect(row(s, 'torque')).toBe('17,7 kgfm');
+  });
+
+  it('lists one consumption row per energy, with its own unit', () => {
+    const s = empty();
+    s.consumption = [
+      { energy: 'GASOLINE', city: 9.8, highway: 13, unit: 'km/l' },
+      { energy: 'ELECTRICITY', city: 6.5, highway: null, unit: 'km/kWh' },
+    ];
+    const consumption = fillSheet(s).find((x) => x.section.id === 'consumption')!;
+    expect(consumption.rows.map((r) => `${r.field.label}: ${r.value} ${r.field.unit}`)).toEqual([
+      'Urbano (gasolina): 9,8 km/l',
+      'Rodoviário (gasolina): 13 km/l',
+      'Urbano (eletricidade): 6,5 km/kWh',
+    ]);
   });
 
   it('uses pt-BR number format', () => {

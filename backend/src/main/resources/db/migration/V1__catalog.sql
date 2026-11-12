@@ -36,10 +36,9 @@ CREATE TABLE car_version (
     name            VARCHAR(120) NOT NULL,                -- ex.: "323i 2.5"
     slug            VARCHAR(160) NOT NULL,
     generation      VARCHAR(40),                          -- ex.: "E46", "B5"
-    propulsion      VARCHAR(20)  NOT NULL
-        CHECK (propulsion IN ('COMBUSTION','HYBRID','ELECTRIC')),
+    -- Energia da versão (um campo só, cobre combustão, híbridos e elétricos)
     fuel            VARCHAR(20)  NOT NULL
-        CHECK (fuel IN ('GASOLINE','ETHANOL','FLEX','DIESEL','ELECTRIC')),
+        CHECK (fuel IN ('GASOLINE','ETHANOL','FLEX','DIESEL','HYBRID','PLUG_IN_HYBRID','ELECTRIC')),
     origin          VARCHAR(20)
         CHECK (origin IN ('NATIONAL','IMPORTED')),
     fipe_code       VARCHAR(8)   CHECK (fipe_code ~ '^[0-9]{6}-[0-9]$'),  -- ex.: 001234-5
@@ -79,17 +78,11 @@ CREATE TABLE technical_sheet (
     aspiration              VARCHAR(15)  CHECK (aspiration IN ('NATURAL','TURBO','SUPERCHARGER')),
     fuel_system             VARCHAR(80),                  -- texto livre: "injeção multiponto sequencial"
 
-    -- Potência/torque: valor principal = gasolina (ou combustível único).
-    -- *_ethanol só para flex. Rotação em faixa (from/to) porque torque
-    -- costuma vir como "1.500–4.500 rpm"; se for um ponto só, *_to fica NULL.
+    -- Potência e torque: um valor, na rotação em que ocorre.
     power_cv                NUMERIC(5,1) CHECK (power_cv > 0),
-    power_ethanol_cv        NUMERIC(5,1) CHECK (power_ethanol_cv > 0),
-    power_rpm_from          INTEGER      CHECK (power_rpm_from > 0),
-    power_rpm_to            INTEGER      CHECK (power_rpm_to > 0),
+    power_rpm               INTEGER      CHECK (power_rpm > 0),
     torque_kgfm             NUMERIC(5,2) CHECK (torque_kgfm > 0),
-    torque_ethanol_kgfm     NUMERIC(5,2) CHECK (torque_ethanol_kgfm > 0),
-    torque_rpm_from         INTEGER      CHECK (torque_rpm_from > 0),
-    torque_rpm_to           INTEGER      CHECK (torque_rpm_to > 0),
+    torque_rpm              INTEGER      CHECK (torque_rpm > 0),
     max_rpm                 INTEGER      CHECK (max_rpm > 0),
 
     -- Transmissão
@@ -122,14 +115,17 @@ CREATE TABLE technical_sheet (
     seats                   SMALLINT     CHECK (seats BETWEEN 1 AND 12),
     doors                   SMALLINT     CHECK (doors BETWEEN 0 AND 6),
 
-    -- Consumo (km/l). Mesmo esquema da potência: gasolina principal, etanol para flex.
-    consumption_city_kml            NUMERIC(4,1) CHECK (consumption_city_kml > 0),
-    consumption_highway_kml         NUMERIC(4,1) CHECK (consumption_highway_kml > 0),
-    consumption_city_ethanol_kml    NUMERIC(4,1) CHECK (consumption_city_ethanol_kml > 0),
-    consumption_highway_ethanol_kml NUMERIC(4,1) CHECK (consumption_highway_ethanol_kml > 0),
+    updated_at              TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
 
-    updated_at              TIMESTAMPTZ  NOT NULL DEFAULT now(),
-
-    CONSTRAINT ck_power_rpm  CHECK (power_rpm_to  IS NULL OR power_rpm_to  >= power_rpm_from),
-    CONSTRAINT ck_torque_rpm CHECK (torque_rpm_to IS NULL OR torque_rpm_to >= torque_rpm_from)
+-- Consumo: uma linha por fonte de energia. Flex = gasolina + etanol;
+-- híbrido plug-in = gasolina + eletricidade; elétrico = só eletricidade.
+-- Unidade derivada da energia: km/l (líquidos) ou km/kWh (eletricidade).
+CREATE TABLE consumption (
+    version_id  BIGINT       NOT NULL REFERENCES technical_sheet (version_id) ON DELETE CASCADE,
+    energy      VARCHAR(12)  NOT NULL CHECK (energy IN ('GASOLINE','ETHANOL','DIESEL','ELECTRICITY')),
+    city        NUMERIC(4,1) CHECK (city > 0),
+    highway     NUMERIC(4,1) CHECK (highway > 0),
+    PRIMARY KEY (version_id, energy),
+    CONSTRAINT ck_consumption_value CHECK (city IS NOT NULL OR highway IS NOT NULL)
 );

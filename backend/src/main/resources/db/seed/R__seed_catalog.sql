@@ -23,8 +23,8 @@ FROM (VALUES
 JOIN brand b ON b.slug = m.brand_slug
 ON CONFLICT (brand_id, slug) DO NOTHING;
 
-INSERT INTO car_version (model_id, model_year, name, slug, generation, propulsion, fuel, origin)
-SELECT cm.id, v.model_year, v.name, v.slug, v.generation, 'COMBUSTION', v.fuel, v.origin
+INSERT INTO car_version (model_id, model_year, name, slug, generation, fuel, origin)
+SELECT cm.id, v.model_year, v.name, v.slug, v.generation, v.fuel, v.origin
 FROM (VALUES
     ('bmw',        'serie-3', 1999, '323i 2.5',    '323i-2-5',    'E46',          'GASOLINE', 'IMPORTED'),
     ('volkswagen', 'passat',  1999, '2.8 V6',      '2-8-v6',      'B5',           'GASOLINE', 'IMPORTED'),

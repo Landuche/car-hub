@@ -11,9 +11,23 @@ public final class Enums {
 
     public enum BodyType { SEDAN, HATCH, SUV, WAGON, COUPE, CONVERTIBLE, PICKUP }
 
-    public enum Propulsion { COMBUSTION, HYBRID, ELECTRIC }
+    /** Energia da versão: um campo só para combustão, híbridos e elétricos. */
+    public enum Fuel { GASOLINE, ETHANOL, FLEX, DIESEL, HYBRID, PLUG_IN_HYBRID, ELECTRIC }
 
-    public enum Fuel { GASOLINE, ETHANOL, FLEX, DIESEL, ELECTRIC }
+    /** Fonte de energia de uma linha de consumo. Define a unidade (km/l ou km/kWh). */
+    public enum Energy {
+        GASOLINE("km/l"), ETHANOL("km/l"), DIESEL("km/l"), ELECTRICITY("km/kWh");
+
+        private final String unit;
+
+        Energy(String unit) {
+            this.unit = unit;
+        }
+
+        public String unit() {
+            return unit;
+        }
+    }
 
     public enum Origin { NATIONAL, IMPORTED }
 

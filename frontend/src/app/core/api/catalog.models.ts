@@ -1,8 +1,8 @@
 // Espelho dos contratos do backend (dev.carhub.catalog.web.CatalogDtos).
 
 export type BodyType = 'SEDAN' | 'HATCH' | 'SUV' | 'WAGON' | 'COUPE' | 'CONVERTIBLE' | 'PICKUP';
-export type Fuel = 'GASOLINE' | 'ETHANOL' | 'FLEX' | 'DIESEL' | 'ELECTRIC';
-export type Propulsion = 'COMBUSTION' | 'HYBRID' | 'ELECTRIC';
+export type Fuel = 'GASOLINE' | 'ETHANOL' | 'FLEX' | 'DIESEL' | 'HYBRID' | 'PLUG_IN_HYBRID' | 'ELECTRIC';
+export type Energy = 'GASOLINE' | 'ETHANOL' | 'DIESEL' | 'ELECTRICITY';
 export type Origin = 'NATIONAL' | 'IMPORTED';
 
 export interface Page<T> {
@@ -47,7 +47,15 @@ export interface TechnicalSheet {
   drive: Record<string, unknown>;
   chassis: Record<string, unknown>;
   dimensions: Record<string, unknown>;
-  consumption: Record<string, unknown>;
+  consumption: Consumption[];
+}
+
+/** Consumo de uma fonte de energia (flex tem duas linhas, elétrico usa km/kWh). */
+export interface Consumption {
+  energy: Energy;
+  city: number | null;
+  highway: number | null;
+  unit: string;
 }
 
 export interface VersionDetail {
@@ -58,7 +66,6 @@ export interface VersionDetail {
   slug: string;
   year: number;
   generation: string | null;
-  propulsion: Propulsion;
   fuel: Fuel;
   origin: Origin | null;
   fipeCode: string | null;

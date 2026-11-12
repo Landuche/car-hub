@@ -4,6 +4,7 @@ import dev.carhub.catalog.domain.Enums.Aspiration;
 import dev.carhub.catalog.domain.Enums.CamDrive;
 import dev.carhub.catalog.domain.Enums.CylinderArrangement;
 import dev.carhub.catalog.domain.Enums.Drivetrain;
+import dev.carhub.catalog.domain.Enums.Energy;
 import dev.carhub.catalog.domain.Enums.EngineLayout;
 import dev.carhub.catalog.domain.Enums.EnginePosition;
 import dev.carhub.catalog.domain.Enums.Steering;
@@ -51,17 +52,13 @@ public final class SheetSections {
             @Enumerated(EnumType.STRING) @Column(name = "aspiration") Aspiration aspiration,
             @Column(name = "fuel_system") String fuelSystem,
             @Column(name = "power_cv", precision = 5, scale = 1) BigDecimal powerCv,
-            @Column(name = "power_ethanol_cv", precision = 5, scale = 1) BigDecimal powerEthanolCv,
-            @Column(name = "power_rpm_from") Integer powerRpmFrom,
-            @Column(name = "power_rpm_to") Integer powerRpmTo,
+            @Column(name = "power_rpm") Integer powerRpm,
             @Column(name = "torque_kgfm", precision = 5, scale = 2) BigDecimal torqueKgfm,
-            @Column(name = "torque_ethanol_kgfm", precision = 5, scale = 2) BigDecimal torqueEthanolKgfm,
-            @Column(name = "torque_rpm_from") Integer torqueRpmFrom,
-            @Column(name = "torque_rpm_to") Integer torqueRpmTo,
+            @Column(name = "torque_rpm") Integer torqueRpm,
             @Column(name = "max_rpm") Integer maxRpm
     ) {
         public static final Engine EMPTY = new Engine(null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
     }
 
     @Embeddable
@@ -105,13 +102,12 @@ public final class SheetSections {
                 null, null, null, null, null);
     }
 
+    /** Uma linha da tabela consumption (uma por fonte de energia). */
     @Embeddable
-    public record Consumption(
-            @Column(name = "consumption_city_kml", precision = 4, scale = 1) BigDecimal cityKml,
-            @Column(name = "consumption_highway_kml", precision = 4, scale = 1) BigDecimal highwayKml,
-            @Column(name = "consumption_city_ethanol_kml", precision = 4, scale = 1) BigDecimal cityEthanolKml,
-            @Column(name = "consumption_highway_ethanol_kml", precision = 4, scale = 1) BigDecimal highwayEthanolKml
+    public record ConsumptionFigure(
+            @Enumerated(EnumType.STRING) @Column(name = "energy", nullable = false) Energy energy,
+            @Column(name = "city", precision = 4, scale = 1) BigDecimal city,
+            @Column(name = "highway", precision = 4, scale = 1) BigDecimal highway
     ) {
-        public static final Consumption EMPTY = new Consumption(null, null, null, null);
     }
 }
