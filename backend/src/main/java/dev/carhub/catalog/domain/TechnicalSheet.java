@@ -1,5 +1,6 @@
 package dev.carhub.catalog.domain;
 
+import dev.carhub.catalog.domain.sheet.DerivedMetrics;
 import dev.carhub.catalog.domain.sheet.SheetSections.Chassis;
 import dev.carhub.catalog.domain.sheet.SheetSections.ConsumptionFigure;
 import dev.carhub.catalog.domain.sheet.SheetSections.Dimensions;
@@ -107,6 +108,11 @@ public class TechnicalSheet {
     /** Consumo por fonte de energia, em ordem estável (gasolina, etanol, diesel, eletricidade). */
     public List<ConsumptionFigure> consumption() {
         return consumption.stream().sorted(Comparator.comparing(ConsumptionFigure::energy)).toList();
+    }
+
+    /** Números derivados (peso/potência, autonomia...), sempre recalculados. */
+    public DerivedMetrics metrics() {
+        return DerivedMetrics.of(engine(), dimensions(), chassis(), consumption());
     }
 
     public void replace(Performance performance, Engine engine, Drive drive,

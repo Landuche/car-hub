@@ -1,6 +1,7 @@
 package dev.carhub.catalog.web;
 
 import dev.carhub.catalog.domain.Enums.VersionStatus;
+import dev.carhub.catalog.domain.TechnicalSheet;
 import dev.carhub.catalog.repository.BrandRepository;
 import dev.carhub.catalog.repository.CarModelRepository;
 import dev.carhub.catalog.repository.TechnicalSheetRepository;
@@ -44,8 +45,8 @@ public class CatalogQueryService {
         var version = versions.findWithModelById(id)
                 .filter(v -> v.getStatus() == VersionStatus.ACTIVE)
                 .orElseThrow(() -> new NotFoundException("Versão " + id + " não encontrada"));
-        var sheet = sheets.findById(id).map(SheetDto::of).orElse(SheetDto.EMPTY);
-        return VersionDetail.of(version, sheet);
+        var sheet = sheets.findById(id).orElseGet(() -> TechnicalSheet.emptyFor(version));
+        return VersionDetail.of(version, SheetDto.of(sheet), sheet.metrics());
     }
 
     public List<BrandDto> brands() {

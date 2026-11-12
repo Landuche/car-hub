@@ -8,6 +8,7 @@ import dev.carhub.catalog.domain.Enums.Origin;
 import dev.carhub.catalog.domain.Enums.Energy;
 import dev.carhub.catalog.domain.TechnicalSheet;
 import dev.carhub.catalog.domain.Version;
+import dev.carhub.catalog.domain.sheet.DerivedMetrics;
 import dev.carhub.catalog.domain.sheet.SheetSections.Chassis;
 import dev.carhub.catalog.domain.sheet.SheetSections.ConsumptionFigure;
 import dev.carhub.catalog.domain.sheet.SheetSections.Dimensions;
@@ -74,9 +75,6 @@ public final class CatalogDtos {
             return new SheetDto(s.performance(), s.engine(), s.drive(), s.chassis(), s.dimensions(),
                     s.consumption().stream().map(ConsumptionDto::of).toList());
         }
-
-        static final SheetDto EMPTY = new SheetDto(Performance.EMPTY, Engine.EMPTY, Drive.EMPTY,
-                Chassis.EMPTY, Dimensions.EMPTY, List.of());
     }
 
     /** Consumo de uma fonte de energia, já com a unidade (km/l ou km/kWh). */
@@ -99,15 +97,16 @@ public final class CatalogDtos {
             String fipeCode,
             String photoUrl,
             SheetDto sheet,
+            DerivedMetrics metrics,
             Long fipePriceCents,
             Double ratingAverage,
             int ratingCount
     ) {
-        static VersionDetail of(Version v, SheetDto sheet) {
+        static VersionDetail of(Version v, SheetDto sheet, DerivedMetrics metrics) {
             CarModel m = v.getModel();
             return new VersionDetail(v.getId(), BrandDto.of(m.getBrand()), ModelDto.of(m), v.getName(), v.getSlug(),
                     v.getModelYear(), v.getGeneration(), v.getFuel(), v.getOrigin(),
-                    v.getFipeCode(), Media.url(v.getMainPhoto()), sheet, null, null, 0);
+                    v.getFipeCode(), Media.url(v.getMainPhoto()), sheet, metrics, null, null, 0);
         }
     }
 
