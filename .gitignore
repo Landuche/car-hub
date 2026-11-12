@@ -1,0 +1,17 @@
+# Backend
+backend/.gradle/
+backend/build/
+backend/bin/
+*.iml
+.idea/
+
+# Frontend (o frontend/.gitignore cobre o resto)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Ambiente
+.env
+*.log
+.DS_Store
+Thumbs.db

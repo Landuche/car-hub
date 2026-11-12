@@ -1,0 +1,156 @@
+<!-- Hero -->
+<section class="relative pt-12 pb-8 sm:pt-20 sm:pb-12">
+  <div aria-hidden="true"
+       class="pointer-events-none absolute inset-x-0 -top-16 -z-10 h-80 bg-[radial-gradient(60%_60%_at_50%_0%,var(--accent-soft),transparent)] opacity-80"></div>
+
+  <p class="chip mb-5 border-accent/30 bg-accent-soft text-accent">
+    <span class="size-1.5 rounded-full bg-accent"></span> Ficha técnica · Comparativo · FIPE
+  </p>
+  <h1 class="max-w-3xl text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
+    Todo carro tem uma ficha.<br class="hidden sm:block" />
+    <span class="text-ink-3">Compare as que importam.</span>
+  </h1>
+  <p class="mt-5 max-w-xl text-base text-ink-2 sm:text-lg">
+    Especificações completas, métricas calculadas e o histórico de preço da FIPE, lado a lado.
+  </p>
+
+  <!-- Busca -->
+  <div class="relative mt-8 max-w-2xl">
+    <div class="card flex items-center gap-2 p-1.5 pl-4 focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15">
+      <svg viewBox="0 0 24 24" class="size-5 shrink-0 text-ink-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+      </svg>
+      <input
+        type="search"
+        class="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3"
+        placeholder="Marca, modelo, versão ou ano — ex.: bmw 323i"
+        aria-label="Buscar carros"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="suggestions"
+        [attr.aria-expanded]="showSuggestions()"
+        [value]="text()"
+        (input)="text.set(value($event)); active.set(-1); focused.set(true)"
+        (focus)="focused.set(true)"
+        (blur)="blurSoon()"
+        (keydown)="onKey($event)"
+      />
+      <button type="button" class="btn-primary h-11 px-5" (click)="commit()">Buscar</button>
+    </div>
+
+    @if (showSuggestions()) {
+      <ul id="suggestions" role="listbox"
+          class="card absolute inset-x-0 top-full z-30 mt-2 overflow-hidden p-1.5 shadow-xl">
+        @for (s of suggestions.value()!.content; track s.id; let i = $index) {
+          <li role="option" [attr.aria-selected]="i === active()">
+            <button type="button"
+                    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition"
+                    [class.bg-surface-2]="i === active()"
+                    (mouseenter)="active.set(i)"
+                    (mousedown)="open(s.id)">
+              <span class="num w-11 shrink-0 text-xs text-ink-3">{{ s.year }}</span>
+              <span class="min-w-0 flex-1 truncate text-sm">
+                <span class="font-medium">{{ s.brand }} {{ s.model }}</span>
+                <span class="text-ink-2"> {{ s.name }}</span>
+              </span>
+              @if (s.generation) { <span class="chip">{{ s.generation }}</span> }
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>
+
+<!-- Filtros -->
+<section class="flex flex-col gap-3 border-y border-line py-4" aria-label="Filtros">
+  <div class="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
+    @for (b of bodies; track b) {
+      <button type="button" (click)="toggleBody(b)" [attr.aria-pressed]="filter().body === b"
+              class="h-8 shrink-0 rounded-full border px-3.5 text-sm transition"
+              [class]="filter().body === b
+                ? 'border-ink bg-ink text-bg'
+                : 'border-line bg-surface text-ink-2 hover:border-ink/30 hover:text-ink'">
+        {{ bodyLabel[b] }}
+      </button>
+    }
+  </div>
+
+  <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+    <select class="field h-9 sm:w-44" aria-label="Marca" [value]="filter().brand ?? ''"
+            (change)="set({ brand: value($event) || null })">
+      <option value="">Todas as marcas</option>
+      @for (b of brands.value(); track b.id) {
+        <option [value]="b.id">{{ b.name }}</option>
+      }
+    </select>
+    <select class="field h-9 sm:w-40" aria-label="Combustível" [value]="filter().fuel ?? ''"
+            (change)="set({ fuel: value($event) || null })">
+      <option value="">Combustível</option>
+      @for (f of fuels; track f) {
+        <option [value]="f">{{ fuelLabel[f] }}</option>
+      }
+    </select>
+    <input class="field num h-9 sm:w-28" type="number" inputmode="numeric" placeholder="Ano de" aria-label="Ano a partir de"
+           min="1900" max="2100" [value]="filter().yearFrom ?? ''" (change)="set({ yearFrom: value($event) || null })" />
+    <input class="field num h-9 sm:w-28" type="number" inputmode="numeric" placeholder="Ano até" aria-label="Ano até"
+           min="1900" max="2100" [value]="filter().yearTo ?? ''" (change)="set({ yearTo: value($event) || null })" />
+  </div>
+</section>
+
+<!-- Resultados -->
+<section class="pt-6" aria-live="polite">
+  <div class="mb-4 flex h-8 items-center justify-between">
+    <p class="text-sm text-ink-2">
+      @if (results.hasValue()) {
+        <span class="num font-medium text-ink">{{ results.value().page.totalElements }}</span>
+        {{ results.value().page.totalElements === 1 ? 'versão' : 'versões' }}
+        @if (filter().q) { para “{{ filter().q }}” }
+      }
+    </p>
+    @if (hasFilters()) {
+      <button type="button" class="btn-ghost h-8 px-3 text-xs" (click)="clear()">Limpar filtros</button>
+    }
+  </div>
+
+  @if (results.error()) {
+    <div class="card flex flex-col items-center gap-3 px-6 py-14 text-center">
+      <p class="font-medium">Não foi possível carregar o catálogo.</p>
+      <p class="text-sm text-ink-2">Verifique se a API está no ar e tente de novo.</p>
+      <button type="button" class="btn-primary mt-2" (click)="results.reload()">Tentar de novo</button>
+    </div>
+  } @else if (results.hasValue() && results.value().content.length === 0) {
+    <div class="card flex flex-col items-center gap-2 px-6 py-14 text-center">
+      <p class="font-medium">Nenhuma versão encontrada.</p>
+      <p class="text-sm text-ink-2">Tente outro termo ou remova algum filtro.</p>
+    </div>
+  } @else if (results.hasValue()) {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" [class.opacity-60]="results.isLoading()">
+      @for (v of results.value().content; track v.id) {
+        <app-version-card [version]="v" />
+      }
+    </div>
+
+    @if (results.value().page.totalPages > 1) {
+      @let pg = results.value().page;
+      <nav class="mt-8 flex items-center justify-center gap-2" aria-label="Paginação">
+        <button type="button" class="btn-ghost" [disabled]="pg.number === 0" (click)="set({ page: pg.number - 1 })">Anterior</button>
+        <span class="num text-sm text-ink-2">{{ pg.number + 1 }} / {{ pg.totalPages }}</span>
+        <button type="button" class="btn-ghost" [disabled]="pg.number + 1 >= pg.totalPages" (click)="set({ page: pg.number + 1 })">Próxima</button>
+      </nav>
+    }
+  } @else {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      @for (s of skeletons; track s) {
+        <div class="card overflow-hidden">
+          <div class="aspect-[16/10] animate-pulse bg-surface-2"></div>
+          <div class="space-y-2.5 p-4">
+            <div class="h-3 w-16 animate-pulse rounded bg-surface-2"></div>
+            <div class="h-4 w-3/4 animate-pulse rounded bg-surface-2"></div>
+            <div class="h-5 w-1/2 animate-pulse rounded bg-surface-2"></div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>
