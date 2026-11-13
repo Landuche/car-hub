@@ -26,6 +26,7 @@ services:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-seed}
       FIPE_TOKEN: ${FIPE_TOKEN:-}
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      MEDIA_DIR: /data/media
     ports:
       - "8080:8080"
     volumes:

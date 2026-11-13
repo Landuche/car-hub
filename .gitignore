@@ -2,6 +2,7 @@
 backend/.gradle/
 backend/build/
 backend/bin/
+backend/data/
 *.iml
 .idea/
 

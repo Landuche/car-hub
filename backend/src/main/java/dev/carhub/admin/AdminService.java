@@ -24,11 +24,15 @@ import dev.carhub.catalog.web.CatalogDtos.BrandDto;
 import dev.carhub.catalog.web.CatalogDtos.ModelDto;
 import dev.carhub.catalog.web.CatalogDtos.VersionDetail;
 import dev.carhub.catalog.web.CatalogQueryService;
+import dev.carhub.shared.media.ImageProcessor;
+import dev.carhub.shared.media.ImageStorage;
 import dev.carhub.shared.web.NotFoundException;
 import dev.carhub.shared.web.Problems;
 import dev.carhub.shared.web.Slugs;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -64,14 +68,19 @@ public class AdminService {
     private final VersionRepository versions;
     private final TechnicalSheetRepository sheets;
     private final CatalogQueryService catalog;
+    private final ImageProcessor images;
+    private final ImageStorage storage;
 
     public AdminService(BrandRepository brands, CarModelRepository models, VersionRepository versions,
-                        TechnicalSheetRepository sheets, CatalogQueryService catalog) {
+                        TechnicalSheetRepository sheets, CatalogQueryService catalog,
+                        ImageProcessor images, ImageStorage storage) {
         this.brands = brands;
         this.models = models;
         this.versions = versions;
         this.sheets = sheets;
         this.catalog = catalog;
+        this.images = images;
+        this.storage = storage;
     }
 
     public BrandDto createBrand(BrandInput in) {
@@ -130,6 +139,41 @@ public class AdminService {
                 consumption);
         sheets.flush();
         return catalog.detail(id);
+    }
+
+    /**
+     * Foto principal: normaliza (JPEG, ≤1600 px, sem EXIF), grava e troca a
+     * referência. O arquivo antigo só é apagado depois do commit; se a
+     * transação falhar, quem é apagado é o novo.
+     */
+    public VersionDetail replacePhoto(Long id, byte[] upload) {
+        Version v = version(id);
+        ImageProcessor.Processed img = images.toJpeg(upload);
+        String key = storage.store("versions", img.bytes(), "jpg");
+        String previous = v.replaceMainPhoto(key);
+        afterCommit(previous, key);
+        versions.flush();
+        return catalog.detail(id);
+    }
+
+    public VersionDetail removePhoto(Long id) {
+        Version v = version(id);
+        afterCommit(v.replaceMainPhoto(null), null);
+        versions.flush();
+        return catalog.detail(id);
+    }
+
+    private void afterCommit(String deleteOnCommit, String deleteOnRollback) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            storage.delete(deleteOnCommit);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                storage.delete(status == STATUS_COMMITTED ? deleteOnCommit : deleteOnRollback);
+            }
+        });
     }
 
     /** Consumo: uma linha por energia, com pelo menos um número, e compatível com o combustível. */

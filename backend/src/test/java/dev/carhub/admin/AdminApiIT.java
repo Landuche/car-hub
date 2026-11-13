@@ -9,12 +9,21 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,6 +36,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AdminApiIT {
 
     static final String TOKEN = "token-de-teste";
+    static final Path MEDIA;
+
+    static {
+        try {
+            MEDIA = Files.createTempDirectory("carhub-media-");
+        } catch (IOException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    @DynamicPropertySource
+    static void media(DynamicPropertyRegistry r) {
+        r.add("carhub.media.dir", MEDIA::toString);
+    }
 
     @Autowired
     MockMvcTester mvc;
@@ -35,6 +58,7 @@ class AdminApiIT {
         var req = switch (method) {
             case "POST" -> mvc.post();
             case "PUT" -> mvc.put();
+            case "DELETE" -> mvc.delete();
             default -> mvc.get();
         };
         var r = req.uri(uri).header("X-Admin-Token", TOKEN);
@@ -120,6 +144,36 @@ class AdminApiIT {
                 .hasStatusOk().bodyJson()
                 .hasPathSatisfying("$.slug", p -> p.assertThat().isEqualTo("2-8-v6-30v"))
                 .hasPathSatisfying("$.sheet.engine.cylinders", p -> p.assertThat().isEqualTo(6));
+    }
+
+    @Test
+    void uploadsAPhotoAndServesItAsJpeg() throws Exception {
+        long v = idOfSeeded("civic");
+        var png = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(2400, 1500, BufferedImage.TYPE_INT_RGB), "png", png);
+
+        var upload = mvc.post().uri("/api/admin/versions/" + v + "/photo").header("X-Admin-Token", TOKEN)
+                .multipart().file(new MockMultipartFile("file", "civic.png", "image/png", png.toByteArray())).exchange();
+        assertThat(upload).hasStatusOk();
+        String url = JsonPath.read(upload.getResponse().getContentAsString(StandardCharsets.UTF_8), "$.photoUrl");
+        assertThat(url).matches("/media/versions/[a-f0-9-]{36}\\.jpg");
+
+        assertThat(mvc.get().uri(url)).hasStatusOk().hasContentType(MediaType.IMAGE_JPEG);
+        // a busca pública já devolve a foto no card
+        assertThat(mvc.get().uri("/api/versions?q=civic")).bodyJson().extractingPath("$.content[0].photoUrl").isEqualTo(url);
+
+        assertThat(send("DELETE", "/api/admin/versions/" + v + "/photo", null)).hasStatusOk()
+                .bodyJson().extractingPath("$.photoUrl").isNull();
+    }
+
+    @Test
+    void rejectsNonImagesAndPathTricks() throws Exception {
+        long v = idOfSeeded("civic");
+        assertThat(mvc.post().uri("/api/admin/versions/" + v + "/photo").header("X-Admin-Token", TOKEN)
+                .multipart().file(new MockMultipartFile("file", "x.jpg", "image/jpeg", "não sou imagem".getBytes())))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri("/media/versions/..%2F..%2Fetc%2Fpasswd")).hasStatus4xxClientError();
+        assertThat(mvc.get().uri("/media/versions/nao-existe.jpg")).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     private long idOfSeeded(String q) throws Exception {

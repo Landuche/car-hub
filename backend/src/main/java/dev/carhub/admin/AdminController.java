@@ -9,14 +9,20 @@ import dev.carhub.catalog.web.CatalogDtos.ModelDto;
 import dev.carhub.catalog.web.CatalogDtos.VersionDetail;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
 
 /** Escrita do catálogo. Leitura continua nos endpoints públicos (/api/brands, /api/versions...). */
 @RestController
@@ -56,6 +62,17 @@ public class AdminController {
     @PutMapping("/versions/{id}")
     public VersionDetail updateVersion(@PathVariable Long id, @Valid @RequestBody VersionInput in) {
         return service.updateVersion(id, in);
+    }
+
+    /** multipart/form-data com o campo "file" (JPG ou PNG, até 15 MB). */
+    @PostMapping(path = "/versions/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public VersionDetail replacePhoto(@PathVariable Long id, @RequestParam("file") MultipartFile file) throws IOException {
+        return service.replacePhoto(id, file.getBytes());
+    }
+
+    @DeleteMapping("/versions/{id}/photo")
+    public VersionDetail removePhoto(@PathVariable Long id) {
+        return service.removePhoto(id);
     }
 
     @PutMapping("/versions/{id}/sheet")

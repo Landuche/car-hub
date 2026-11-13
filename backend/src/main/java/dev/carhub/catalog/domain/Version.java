@@ -94,6 +94,14 @@ public class Version {
         this.updatedAt = Instant.now();
     }
 
+    /** Troca a foto principal; devolve a chave anterior (para apagar o arquivo). */
+    public String replaceMainPhoto(String key) {
+        String previous = this.mainPhoto;
+        this.mainPhoto = key;
+        this.updatedAt = Instant.now();
+        return previous;
+    }
+
     public Long getId() {
         return id;
     }

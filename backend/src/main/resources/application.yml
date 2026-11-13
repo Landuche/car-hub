@@ -23,11 +23,18 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 16MB
 
 carhub:
   admin:
     # Acesso provisório ao /admin (até as contas do marco 4). Vazio = admin fechado.
     token: ${ADMIN_TOKEN:}
+  media:
+    # Fotos enviadas. No Docker é o volume /data/media.
+    dir: ${MEDIA_DIR:./data/media}
 
 server:
   port: ${PORT:8080}
