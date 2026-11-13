@@ -1,6 +1,6 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, map, tap } from 'rxjs';
 import { BodyType, Brand, CarModel, Consumption, Fuel, Origin, VersionDetail } from '../api/catalog.models';
 
 export interface VersionInput {
@@ -59,6 +59,25 @@ export class AdminApi {
 
   updateVersion(id: number, input: VersionInput) {
     return firstValueFrom(this.http.put<VersionDetail>(`/api/admin/versions/${id}`, input));
+  }
+
+  /** Envia a foto já preparada; `onProgress` recebe 0–1 durante o upload. */
+  uploadPhoto(id: number, photo: Blob, onProgress: (fraction: number) => void) {
+    const body = new FormData();
+    body.append('file', photo, 'foto.jpg');
+    return firstValueFrom(
+      this.http
+        .post<VersionDetail>(`/api/admin/versions/${id}/photo`, body, { reportProgress: true, observe: 'events' })
+        .pipe(
+          tap((e) => e.type === HttpEventType.UploadProgress && e.total && onProgress(e.loaded / e.total)),
+          filter((e) => e.type === HttpEventType.Response),
+          map((e) => e.body!),
+        ),
+    );
+  }
+
+  removePhoto(id: number) {
+    return firstValueFrom(this.http.delete<VersionDetail>(`/api/admin/versions/${id}/photo`));
   }
 
   replaceSheet(id: number, sheet: SheetInput) {

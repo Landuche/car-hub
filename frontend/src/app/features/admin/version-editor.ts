@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CarArt } from '../../shared/ui/car-art';
+import { ImagePrepError, prepareImage } from '../../shared/image-prep';
 import { AdminApi, ApiProblem, VersionInput, toProblem } from '../../core/admin/admin.api';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { Energy, Fuel, Origin, VersionDetail } from '../../core/api/catalog.models';
@@ -37,7 +39,7 @@ const EMPTY_SHEET: SheetFormState = { values: {}, consumption: [] };
  */
 @Component({
   selector: 'app-version-editor',
-  imports: [RouterLink],
+  imports: [RouterLink, CarArt],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './version-editor.html',
 })
@@ -153,6 +155,67 @@ export class VersionEditor {
     const { sheet, errors } = toSheetInput(this.sheet());
     if (Object.keys(errors).length) return this.fail(errors);
     await this.run('sheet', async () => this.done(await this.admin.replaceSheet(this.versionId()!, sheet)));
+  }
+
+  // ---- foto principal --------------------------------------------------------
+  protected readonly photo = signal<
+    { state: 'idle' } | { state: 'busy'; label: string; progress: number | null } | { state: 'error'; message: string }
+  >({ state: 'idle' });
+  protected readonly dragging = signal(false);
+  protected readonly confirmRemove = signal(false);
+
+  protected onPick(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = ''; // permite escolher o mesmo arquivo de novo
+    if (file) void this.upload(file);
+  }
+
+  protected onDrop(ev: DragEvent): void {
+    ev.preventDefault();
+    this.dragging.set(false);
+    const file = ev.dataTransfer?.files?.[0];
+    if (file) void this.upload(file);
+  }
+
+  protected onDragOver(ev: DragEvent): void {
+    ev.preventDefault();
+    this.dragging.set(true);
+  }
+
+  async upload(file: File): Promise<void> {
+    const id = this.versionId();
+    if (!id || this.photo().state === 'busy') return;
+    this.confirmRemove.set(false);
+    try {
+      this.photo.set({ state: 'busy', label: 'Preparando…', progress: null });
+      const blob = await prepareImage(file);
+      this.photo.set({ state: 'busy', label: 'Enviando…', progress: null });
+      const v = await this.admin.uploadPhoto(id, blob, (p) =>
+        this.photo.set({ state: 'busy', label: 'Enviando…', progress: p }),
+      );
+      this.done(v);
+      this.photo.set({ state: 'idle' });
+    } catch (e) {
+      const message = e instanceof ImagePrepError ? e.message : toProblem(e).detail;
+      this.photo.set({ state: 'error', message });
+    }
+  }
+
+  async removePhoto(): Promise<void> {
+    const id = this.versionId();
+    if (!id) return;
+    if (!this.confirmRemove()) {
+      this.confirmRemove.set(true);
+      return;
+    }
+    this.confirmRemove.set(false);
+    this.photo.set({ state: 'busy', label: 'Removendo…', progress: null });
+    try {
+      this.done(await this.admin.removePhoto(id));
+      this.photo.set({ state: 'idle' });
+    } catch (e) {
+      this.photo.set({ state: 'error', message: toProblem(e).detail });
+    }
   }
 
   private async run(what: 'identity' | 'sheet', action: () => Promise<void>): Promise<void> {

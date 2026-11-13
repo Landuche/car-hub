@@ -83,6 +83,67 @@
   </section>
 
   @if (!isNew()) {
+    <!-- Foto principal -->
+    @let v = version.value()!;
+    @let ph = photo();
+    <section class="card mt-6 p-5">
+      <div class="mb-4 flex items-baseline justify-between">
+        <h3 class="font-semibold">Foto principal</h3>
+        <span class="text-xs text-ink-3">aparece no card, na ficha e no comparativo</span>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <label class="group relative block cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed transition"
+               [class.border-accent]="dragging()" [class.border-transparent]="!dragging()"
+               (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+          <app-car-art class="aspect-[16/10] rounded-xl" [photoUrl]="v.photoUrl"
+                       [label]="v.brand.name + ' ' + v.model.name + ' ' + v.name" [bodyType]="v.model.bodyType" />
+          <span class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/45 text-sm font-medium text-white opacity-0 backdrop-blur-[2px] transition group-hover:opacity-100"
+                [class.opacity-100]="dragging() || ph.state === 'busy'">
+            @if (ph.state === 'busy') {
+              <span>{{ ph.label }}@if (ph.progress !== null) { {{ (ph.progress * 100).toFixed(0) }}% }</span>
+              <span class="h-1 w-40 overflow-hidden rounded-full bg-white/25">
+                <span class="block h-full bg-white transition-[width]"
+                      [class.animate-pulse]="ph.progress === null"
+                      [style.width.%]="ph.progress === null ? 100 : ph.progress * 100"></span>
+              </span>
+            } @else {
+              <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
+              </svg>
+              {{ dragging() ? 'Solte para enviar' : v.photoUrl ? 'Trocar foto' : 'Escolher ou arrastar foto' }}
+            }
+          </span>
+          <input #picker type="file" class="sr-only" accept="image/jpeg,image/png,image/webp"
+                 [disabled]="ph.state === 'busy'" (change)="onPick(picker)" />
+        </label>
+
+        <div class="flex flex-col gap-3 text-sm">
+          <p class="text-ink-2">
+            JPG, PNG ou WebP. A foto é reduzida para até 1600 px e salva em JPEG —
+            dados escondidos do arquivo (como a <strong class="font-medium text-ink">localização do GPS</strong>) são descartados.
+          </p>
+          <p class="text-xs text-ink-3">Dica: perfil ou ¾ dianteiro, carro inteiro no quadro, proporção 16:10.</p>
+
+          @if (ph.state === 'error') {
+            <p class="rounded-xl bg-worst-soft px-3 py-2 text-xs" role="alert">{{ ph.message }}</p>
+          }
+
+          <div class="mt-auto flex flex-wrap gap-2">
+            <button type="button" class="btn-primary h-9 px-4 text-sm" [disabled]="ph.state === 'busy'" (click)="picker.click()">
+              {{ v.photoUrl ? 'Trocar foto' : 'Escolher foto' }}
+            </button>
+            @if (v.photoUrl) {
+              <button type="button" class="btn-ghost h-9 px-3 text-sm" [class.text-worst]="confirmRemove()"
+                      [disabled]="ph.state === 'busy'" (click)="removePhoto()" (blur)="confirmRemove.set(false)">
+                {{ confirmRemove() ? 'Confirmar remoção' : 'Remover' }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Ficha -->
     <div class="mt-6 space-y-4">
       @for (section of form; track section.id) {
