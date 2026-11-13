@@ -16,4 +16,8 @@ public interface VersionRepository extends JpaRepository<Version, Long>, JpaSpec
 
     @EntityGraph(attributePaths = {"model", "model.brand"})
     List<Version> findByModelIdAndStatusOrderByModelYearDescNameAsc(Long modelId, VersionStatus status);
+
+    boolean existsByModelIdAndModelYearAndSlug(Long modelId, short modelYear, String slug);
+
+    boolean existsByModelIdAndModelYearAndSlugAndIdNot(Long modelId, short modelYear, String slug, Long id);
 }

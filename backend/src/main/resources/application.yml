@@ -24,6 +24,11 @@ spring:
     problemdetails:
       enabled: true
 
+carhub:
+  admin:
+    # Acesso provisório ao /admin (até as contas do marco 4). Vazio = admin fechado.
+    token: ${ADMIN_TOKEN:}
+
 server:
   port: ${PORT:8080}
   error:

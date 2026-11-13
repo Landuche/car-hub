@@ -1,0 +1,185 @@
+package dev.carhub.admin;
+
+import dev.carhub.admin.AdminDtos.BrandInput;
+import dev.carhub.admin.AdminDtos.ModelInput;
+import dev.carhub.admin.AdminDtos.SheetInput;
+import dev.carhub.admin.AdminDtos.VersionInput;
+import dev.carhub.catalog.domain.Brand;
+import dev.carhub.catalog.domain.CarModel;
+import dev.carhub.catalog.domain.Enums.Energy;
+import dev.carhub.catalog.domain.Enums.Fuel;
+import dev.carhub.catalog.domain.TechnicalSheet;
+import dev.carhub.catalog.domain.Version;
+import dev.carhub.catalog.domain.sheet.SheetSections.Chassis;
+import dev.carhub.catalog.domain.sheet.SheetSections.ConsumptionFigure;
+import dev.carhub.catalog.domain.sheet.SheetSections.Dimensions;
+import dev.carhub.catalog.domain.sheet.SheetSections.Drive;
+import dev.carhub.catalog.domain.sheet.SheetSections.Engine;
+import dev.carhub.catalog.domain.sheet.SheetSections.Performance;
+import dev.carhub.catalog.repository.BrandRepository;
+import dev.carhub.catalog.repository.CarModelRepository;
+import dev.carhub.catalog.repository.TechnicalSheetRepository;
+import dev.carhub.catalog.repository.VersionRepository;
+import dev.carhub.catalog.web.CatalogDtos.BrandDto;
+import dev.carhub.catalog.web.CatalogDtos.ModelDto;
+import dev.carhub.catalog.web.CatalogDtos.VersionDetail;
+import dev.carhub.catalog.web.CatalogQueryService;
+import dev.carhub.shared.web.NotFoundException;
+import dev.carhub.shared.web.Problems;
+import dev.carhub.shared.web.Slugs;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static dev.carhub.catalog.domain.Enums.Energy.DIESEL;
+import static dev.carhub.catalog.domain.Enums.Energy.ELECTRICITY;
+import static dev.carhub.catalog.domain.Enums.Energy.ETHANOL;
+import static dev.carhub.catalog.domain.Enums.Energy.GASOLINE;
+
+/** Cadastro do catálogo pelo admin. */
+@Service
+@Transactional
+public class AdminService {
+
+    /** Que linhas de consumo fazem sentido para cada combustível da versão. */
+    static final Map<Fuel, Set<Energy>> ALLOWED_ENERGY = Map.of(
+            Fuel.GASOLINE, EnumSet.of(GASOLINE),
+            Fuel.ETHANOL, EnumSet.of(ETHANOL),
+            Fuel.FLEX, EnumSet.of(GASOLINE, ETHANOL),
+            Fuel.DIESEL, EnumSet.of(DIESEL),
+            Fuel.HYBRID, EnumSet.of(GASOLINE, ETHANOL),
+            Fuel.PLUG_IN_HYBRID, EnumSet.of(GASOLINE, ETHANOL, ELECTRICITY),
+            Fuel.ELECTRIC, EnumSet.of(ELECTRICITY)
+    );
+
+    private final BrandRepository brands;
+    private final CarModelRepository models;
+    private final VersionRepository versions;
+    private final TechnicalSheetRepository sheets;
+    private final CatalogQueryService catalog;
+
+    public AdminService(BrandRepository brands, CarModelRepository models, VersionRepository versions,
+                        TechnicalSheetRepository sheets, CatalogQueryService catalog) {
+        this.brands = brands;
+        this.models = models;
+        this.versions = versions;
+        this.sheets = sheets;
+        this.catalog = catalog;
+    }
+
+    public BrandDto createBrand(BrandInput in) {
+        String name = in.name().trim();
+        String slug = Slugs.of(name);
+        if (brands.existsBySlugOrNameIgnoreCase(slug, name)) {
+            throw Problems.conflict("A marca " + name + " já existe.");
+        }
+        Brand b = brands.save(new Brand(name, slug, in.country()));
+        return catalog.brands().stream().filter(x -> x.id().equals(b.getId())).findFirst().orElseThrow();
+    }
+
+    public ModelDto createModel(Long brandId, ModelInput in) {
+        Brand brand = brands.findById(brandId).orElseThrow(() -> new NotFoundException("Marca " + brandId + " não encontrada"));
+        String name = in.name().trim();
+        String slug = Slugs.of(name);
+        if (models.existsByBrandIdAndSlug(brandId, slug)) {
+            throw Problems.conflict("O modelo " + name + " já existe nessa marca.");
+        }
+        CarModel m = models.save(new CarModel(brand, name, slug, in.bodyType()));
+        return catalog.modelsOf(brandId).stream().filter(x -> x.id().equals(m.getId())).findFirst().orElseThrow();
+    }
+
+    public VersionDetail createVersion(Long modelId, VersionInput in) {
+        CarModel model = models.findById(modelId).orElseThrow(() -> new NotFoundException("Modelo " + modelId + " não encontrado"));
+        String slug = uniqueSlug(modelId, in, null);
+        Version v = new Version(model, in.year().shortValue(), in.name().trim(), slug, in.fuel());
+        apply(v, in, slug);
+        versions.save(v);
+        sheets.save(TechnicalSheet.emptyFor(v));
+        versions.flush();
+        return catalog.detail(v.getId());
+    }
+
+    public VersionDetail updateVersion(Long id, VersionInput in) {
+        Version v = version(id);
+        apply(v, in, uniqueSlug(v.getModel().getId(), in, id));
+        TechnicalSheet sheet = sheets.findById(id).orElseThrow();
+        checkEnergies(in.fuel(), sheet.consumption());
+        versions.flush();
+        return catalog.detail(id);
+    }
+
+    public VersionDetail replaceSheet(Long id, SheetInput in) {
+        Version v = version(id);
+        List<ConsumptionFigure> consumption = in.consumption() == null ? List.of()
+                : in.consumption().stream().filter(Objects::nonNull).toList();
+        checkEnergies(v.getFuel(), consumption);
+        TechnicalSheet sheet = sheets.findById(id).orElseGet(() -> sheets.save(TechnicalSheet.emptyFor(v)));
+        sheet.replace(
+                or(in.performance(), Performance.EMPTY),
+                or(in.engine(), Engine.EMPTY),
+                or(in.drive(), Drive.EMPTY),
+                or(in.chassis(), Chassis.EMPTY),
+                or(in.dimensions(), Dimensions.EMPTY),
+                consumption);
+        sheets.flush();
+        return catalog.detail(id);
+    }
+
+    /** Consumo: uma linha por energia, com pelo menos um número, e compatível com o combustível. */
+    static void checkEnergies(Fuel fuel, List<ConsumptionFigure> figures) {
+        Set<Energy> seen = new HashSet<>();
+        for (ConsumptionFigure f : figures) {
+            if (!seen.add(f.energy())) {
+                throw Problems.badRequest("Consumo inválido", "Há mais de uma linha de consumo para " + f.energy() + ".");
+            }
+            if (f.city() == null && f.highway() == null) {
+                throw Problems.badRequest("Consumo inválido", "Linha de " + f.energy() + " sem urbano nem rodoviário.");
+            }
+        }
+        Set<Energy> allowed = ALLOWED_ENERGY.get(fuel);
+        Set<Energy> wrong = seen.stream().filter(e -> !allowed.contains(e)).collect(Collectors.toSet());
+        if (!wrong.isEmpty()) {
+            throw Problems.badRequest("Consumo inválido",
+                    "Versão " + fuel + " não pode ter consumo de " + wrong + ". Permitido: " + allowed + ".");
+        }
+    }
+
+    private void apply(Version v, VersionInput in, String slug) {
+        v.update(in.year().shortValue(), in.name().trim(), slug, blankToNull(in.generation()), in.fuel(),
+                in.origin(), blankToNull(in.fipeCode()));
+    }
+
+    private String uniqueSlug(Long modelId, VersionInput in, Long selfId) {
+        String slug = Slugs.of(in.name());
+        if (slug.isEmpty()) {
+            throw Problems.badRequest("Nome inválido", "O nome da versão precisa ter letras ou números.");
+        }
+        short year = in.year().shortValue();
+        boolean taken = selfId == null
+                ? versions.existsByModelIdAndModelYearAndSlug(modelId, year, slug)
+                : versions.existsByModelIdAndModelYearAndSlugAndIdNot(modelId, year, slug, selfId);
+        if (taken) {
+            throw Problems.conflict("Já existe " + in.name().trim() + " " + in.year() + " nesse modelo.");
+        }
+        return slug;
+    }
+
+    private Version version(Long id) {
+        return versions.findById(id).orElseThrow(() -> new NotFoundException("Versão " + id + " não encontrada"));
+    }
+
+    private static <T> T or(T value, T fallback) {
+        return value == null ? fallback : value;
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+}

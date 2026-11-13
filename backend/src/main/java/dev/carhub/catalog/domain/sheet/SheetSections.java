@@ -14,6 +14,13 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
@@ -29,8 +36,8 @@ public final class SheetSections {
 
     @Embeddable
     public record Performance(
-            @Column(name = "top_speed_kmh") Short topSpeedKmh,
-            @Column(name = "accel_0_100_s", precision = 4, scale = 1) BigDecimal accel0To100S
+            @Positive @Max(600) @Column(name = "top_speed_kmh") Short topSpeedKmh,
+            @Positive @Digits(integer = 3, fraction = 1) @Column(name = "accel_0_100_s", precision = 4, scale = 1) BigDecimal accel0To100S
     ) {
         public static final Performance EMPTY = new Performance(null, null);
     }
@@ -39,23 +46,23 @@ public final class SheetSections {
     public record Engine(
             @Enumerated(EnumType.STRING) @Column(name = "engine_position") EnginePosition position,
             @Enumerated(EnumType.STRING) @Column(name = "engine_layout") EngineLayout layout,
-            @Column(name = "engine_code") String code,
-            @Column(name = "cylinders") Short cylinders,
+            @Size(max = 40) @Column(name = "engine_code") String code,
+            @Min(1) @Max(16) @Column(name = "cylinders") Short cylinders,
             @Enumerated(EnumType.STRING) @Column(name = "cylinder_arrangement") CylinderArrangement cylinderArrangement,
-            @Column(name = "displacement_cc") Integer displacementCc,
-            @Column(name = "bore_mm", precision = 5, scale = 2) BigDecimal boreMm,
-            @Column(name = "stroke_mm", precision = 5, scale = 2) BigDecimal strokeMm,
-            @Column(name = "compression_ratio", precision = 4, scale = 1) BigDecimal compressionRatio,
-            @Column(name = "valves_per_cylinder") Short valvesPerCylinder,
+            @Positive @Max(20000) @Column(name = "displacement_cc") Integer displacementCc,
+            @Positive @Digits(integer = 3, fraction = 2) @Column(name = "bore_mm", precision = 5, scale = 2) BigDecimal boreMm,
+            @Positive @Digits(integer = 3, fraction = 2) @Column(name = "stroke_mm", precision = 5, scale = 2) BigDecimal strokeMm,
+            @Positive @Digits(integer = 3, fraction = 1) @Column(name = "compression_ratio", precision = 4, scale = 1) BigDecimal compressionRatio,
+            @Min(1) @Max(6) @Column(name = "valves_per_cylinder") Short valvesPerCylinder,
             @Enumerated(EnumType.STRING) @Column(name = "valvetrain") Valvetrain valvetrain,
             @Enumerated(EnumType.STRING) @Column(name = "cam_drive") CamDrive camDrive,
             @Enumerated(EnumType.STRING) @Column(name = "aspiration") Aspiration aspiration,
-            @Column(name = "fuel_system") String fuelSystem,
-            @Column(name = "power_cv", precision = 5, scale = 1) BigDecimal powerCv,
-            @Column(name = "power_rpm") Integer powerRpm,
-            @Column(name = "torque_kgfm", precision = 5, scale = 2) BigDecimal torqueKgfm,
-            @Column(name = "torque_rpm") Integer torqueRpm,
-            @Column(name = "max_rpm") Integer maxRpm
+            @Size(max = 80) @Column(name = "fuel_system") String fuelSystem,
+            @Positive @Digits(integer = 4, fraction = 1) @Column(name = "power_cv", precision = 5, scale = 1) BigDecimal powerCv,
+            @Positive @Max(25000) @Column(name = "power_rpm") Integer powerRpm,
+            @Positive @Digits(integer = 3, fraction = 2) @Column(name = "torque_kgfm", precision = 5, scale = 2) BigDecimal torqueKgfm,
+            @Positive @Max(25000) @Column(name = "torque_rpm") Integer torqueRpm,
+            @Positive @Max(25000) @Column(name = "max_rpm") Integer maxRpm
     ) {
         public static final Engine EMPTY = new Engine(null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null);
@@ -64,7 +71,7 @@ public final class SheetSections {
     @Embeddable
     public record Drive(
             @Enumerated(EnumType.STRING) @Column(name = "transmission") Transmission transmission,
-            @Column(name = "gears") Short gears,
+            @Min(1) @Max(12) @Column(name = "gears") Short gears,
             @Enumerated(EnumType.STRING) @Column(name = "drivetrain") Drivetrain drivetrain
     ) {
         public static final Drive EMPTY = new Drive(null, null, null);
@@ -72,31 +79,31 @@ public final class SheetSections {
 
     @Embeddable
     public record Chassis(
-            @Column(name = "suspension_front") String suspensionFront,
-            @Column(name = "suspension_rear") String suspensionRear,
-            @Column(name = "brakes_front") String brakesFront,
-            @Column(name = "brakes_rear") String brakesRear,
+            @Size(max = 120) @Column(name = "suspension_front") String suspensionFront,
+            @Size(max = 120) @Column(name = "suspension_rear") String suspensionRear,
+            @Size(max = 80) @Column(name = "brakes_front") String brakesFront,
+            @Size(max = 80) @Column(name = "brakes_rear") String brakesRear,
             @Enumerated(EnumType.STRING) @Column(name = "steering") Steering steering,
-            @Column(name = "tires_front") String tiresFront,
-            @Column(name = "tires_rear") String tiresRear
+            @Size(max = 20) @Column(name = "tires_front") String tiresFront,
+            @Size(max = 20) @Column(name = "tires_rear") String tiresRear
     ) {
         public static final Chassis EMPTY = new Chassis(null, null, null, null, null, null, null);
     }
 
     @Embeddable
     public record Dimensions(
-            @Column(name = "length_mm") Integer lengthMm,
-            @Column(name = "width_mm") Integer widthMm,
-            @Column(name = "height_mm") Integer heightMm,
-            @Column(name = "wheelbase_mm") Integer wheelbaseMm,
-            @Column(name = "front_track_mm") Integer frontTrackMm,
-            @Column(name = "rear_track_mm") Integer rearTrackMm,
-            @Column(name = "weight_kg") Integer weightKg,
-            @Column(name = "trunk_l") Integer trunkL,
-            @Column(name = "fuel_tank_l") Integer fuelTankL,
-            @Column(name = "payload_kg") Integer payloadKg,
-            @Column(name = "seats") Short seats,
-            @Column(name = "doors") Short doors
+            @Positive @Max(30000) @Column(name = "length_mm") Integer lengthMm,
+            @Positive @Max(10000) @Column(name = "width_mm") Integer widthMm,
+            @Positive @Max(10000) @Column(name = "height_mm") Integer heightMm,
+            @Positive @Max(20000) @Column(name = "wheelbase_mm") Integer wheelbaseMm,
+            @Positive @Max(10000) @Column(name = "front_track_mm") Integer frontTrackMm,
+            @Positive @Max(10000) @Column(name = "rear_track_mm") Integer rearTrackMm,
+            @Positive @Max(100000) @Column(name = "weight_kg") Integer weightKg,
+            @PositiveOrZero @Max(100000) @Column(name = "trunk_l") Integer trunkL,
+            @Positive @Max(2000) @Column(name = "fuel_tank_l") Integer fuelTankL,
+            @Positive @Max(100000) @Column(name = "payload_kg") Integer payloadKg,
+            @Min(1) @Max(12) @Column(name = "seats") Short seats,
+            @Min(0) @Max(6) @Column(name = "doors") Short doors
     ) {
         public static final Dimensions EMPTY = new Dimensions(null, null, null, null, null, null, null,
                 null, null, null, null, null);
@@ -105,9 +112,9 @@ public final class SheetSections {
     /** Uma linha da tabela consumption (uma por fonte de energia). */
     @Embeddable
     public record ConsumptionFigure(
-            @Enumerated(EnumType.STRING) @Column(name = "energy", nullable = false) Energy energy,
-            @Column(name = "city", precision = 4, scale = 1) BigDecimal city,
-            @Column(name = "highway", precision = 4, scale = 1) BigDecimal highway
+            @NotNull @Enumerated(EnumType.STRING) @Column(name = "energy", nullable = false) Energy energy,
+            @Positive @Digits(integer = 3, fraction = 1) @Column(name = "city", precision = 4, scale = 1) BigDecimal city,
+            @Positive @Digits(integer = 3, fraction = 1) @Column(name = "highway", precision = 4, scale = 1) BigDecimal highway
     ) {
     }
 }

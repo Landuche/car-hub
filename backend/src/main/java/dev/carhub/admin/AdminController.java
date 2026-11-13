@@ -1,0 +1,65 @@
+package dev.carhub.admin;
+
+import dev.carhub.admin.AdminDtos.BrandInput;
+import dev.carhub.admin.AdminDtos.ModelInput;
+import dev.carhub.admin.AdminDtos.SheetInput;
+import dev.carhub.admin.AdminDtos.VersionInput;
+import dev.carhub.catalog.web.CatalogDtos.BrandDto;
+import dev.carhub.catalog.web.CatalogDtos.ModelDto;
+import dev.carhub.catalog.web.CatalogDtos.VersionDetail;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Escrita do catálogo. Leitura continua nos endpoints públicos (/api/brands, /api/versions...). */
+@RestController
+@RequestMapping("/api/admin")
+public class AdminController {
+
+    private final AdminService service;
+
+    public AdminController(AdminService service) {
+        this.service = service;
+    }
+
+    /** Só confirma que o token vale (tela de entrada do admin). */
+    @GetMapping("/session")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void session() {
+    }
+
+    @PostMapping("/brands")
+    @ResponseStatus(HttpStatus.CREATED)
+    public BrandDto createBrand(@Valid @RequestBody BrandInput in) {
+        return service.createBrand(in);
+    }
+
+    @PostMapping("/brands/{brandId}/models")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ModelDto createModel(@PathVariable Long brandId, @Valid @RequestBody ModelInput in) {
+        return service.createModel(brandId, in);
+    }
+
+    @PostMapping("/models/{modelId}/versions")
+    @ResponseStatus(HttpStatus.CREATED)
+    public VersionDetail createVersion(@PathVariable Long modelId, @Valid @RequestBody VersionInput in) {
+        return service.createVersion(modelId, in);
+    }
+
+    @PutMapping("/versions/{id}")
+    public VersionDetail updateVersion(@PathVariable Long id, @Valid @RequestBody VersionInput in) {
+        return service.updateVersion(id, in);
+    }
+
+    @PutMapping("/versions/{id}/sheet")
+    public VersionDetail replaceSheet(@PathVariable Long id, @Valid @RequestBody SheetInput in) {
+        return service.replaceSheet(id, in);
+    }
+}

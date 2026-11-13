@@ -70,6 +70,7 @@ public class TechnicalSheet {
     }
 
     public TechnicalSheet(Version version) {
+        this.updatedAt = Instant.now();
         this.version = version;
     }
 

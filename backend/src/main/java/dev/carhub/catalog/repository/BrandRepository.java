@@ -8,4 +8,6 @@ import java.util.List;
 public interface BrandRepository extends JpaRepository<Brand, Long> {
 
     List<Brand> findAllByOrderByNameAsc();
+
+    boolean existsBySlugOrNameIgnoreCase(String slug, String name);
 }

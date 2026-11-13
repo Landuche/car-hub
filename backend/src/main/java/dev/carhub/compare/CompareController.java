@@ -1,8 +1,7 @@
 package dev.carhub.compare;
 
 import dev.carhub.compare.CompareService.Comparison;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
+import dev.carhub.shared.web.Problems;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,8 +33,6 @@ public class CompareController {
     }
 
     private static ErrorResponseException badRequest(String detail) {
-        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
-        pd.setTitle("Comparativo inválido");
-        return new ErrorResponseException(HttpStatus.BAD_REQUEST, pd, null);
+        return Problems.badRequest("Comparativo inválido", detail);
     }
 }

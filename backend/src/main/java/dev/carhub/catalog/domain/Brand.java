@@ -36,6 +36,7 @@ public class Brand {
     }
 
     public Brand(String name, String slug, String country) {
+        this.updatedAt = Instant.now();
         this.name = name;
         this.slug = slug;
         this.country = country;

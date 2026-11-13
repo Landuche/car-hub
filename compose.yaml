@@ -25,6 +25,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-carhub}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-seed}
       FIPE_TOKEN: ${FIPE_TOKEN:-}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
     ports:
       - "8080:8080"
     volumes:

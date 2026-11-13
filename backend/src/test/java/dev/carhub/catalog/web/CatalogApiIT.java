@@ -80,8 +80,8 @@ class CatalogApiIT {
     }
 
     @Test
-    void writesAreNotOpenYet() {
-        assertThat(mvc.post().uri("/api/versions")).hasStatus(HttpStatus.FORBIDDEN);
+    void anonymousWritesAreRejected() {
+        assertThat(mvc.post().uri("/api/versions")).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     private Long firstIdFor(String q) throws Exception {

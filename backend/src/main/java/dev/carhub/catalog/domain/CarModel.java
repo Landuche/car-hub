@@ -47,6 +47,7 @@ public class CarModel {
     }
 
     public CarModel(Brand brand, String name, String slug, BodyType bodyType) {
+        this.updatedAt = Instant.now();
         this.brand = brand;
         this.name = name;
         this.slug = slug;

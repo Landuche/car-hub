@@ -73,11 +73,25 @@ public class Version {
     }
 
     public Version(CarModel model, short modelYear, String name, String slug, Fuel fuel) {
+        this.updatedAt = Instant.now();
         this.model = model;
         this.modelYear = modelYear;
         this.name = name;
         this.slug = slug;
         this.fuel = fuel;
+    }
+
+    /** Dados de identificação editáveis pelo admin (a ficha fica em TechnicalSheet). */
+    public void update(short modelYear, String name, String slug, String generation,
+                       Fuel fuel, Origin origin, String fipeCode) {
+        this.modelYear = modelYear;
+        this.name = name;
+        this.slug = slug;
+        this.generation = generation;
+        this.fuel = fuel;
+        this.origin = origin;
+        this.fipeCode = fipeCode;
+        this.updatedAt = Instant.now();
     }
 
     public Long getId() {
