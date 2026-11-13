@@ -185,5 +185,23 @@
         </div>
       </div>
     </div>
+
+    <!-- Preço FIPE ao longo do tempo -->
+    @if (showFipeChart()) {
+      <section class="mt-10" aria-labelledby="fipe-compare-title">
+        <h2 id="fipe-compare-title" class="pb-2 text-xs font-semibold tracking-wider text-ink-3 uppercase">Preço FIPE ao longo do tempo</h2>
+        <div class="card p-5">
+          <ul class="mb-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            @for (s of fipeSeries(); track s.label) {
+              <li class="flex items-center gap-2">
+                <span class="h-0.5 w-5 rounded-full" [style.background]="'var(' + s.colorVar + ')'"></span>{{ s.label }}
+              </li>
+            }
+          </ul>
+          <app-fipe-chart [series]="fipeSeries()" height="18rem" />
+          <p class="mt-3 text-[11px] text-ink-3">Fonte: Tabela FIPE. Um ponto por mês desde que a versão foi vinculada.</p>
+        </div>
+      </section>
+    }
   </div>
 }

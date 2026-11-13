@@ -2,6 +2,9 @@ package dev.carhub.catalog.web;
 
 import dev.carhub.catalog.domain.Enums.VersionStatus;
 import dev.carhub.catalog.domain.TechnicalSheet;
+import dev.carhub.catalog.domain.Version;
+import dev.carhub.fipe.FipeQueryService;
+import dev.carhub.fipe.FipeQueryService.Latest;
 import dev.carhub.catalog.repository.BrandRepository;
 import dev.carhub.catalog.repository.CarModelRepository;
 import dev.carhub.catalog.repository.TechnicalSheetRepository;
@@ -19,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @Transactional(readOnly = true)
@@ -28,17 +32,21 @@ public class CatalogQueryService {
     private final CarModelRepository models;
     private final VersionRepository versions;
     private final TechnicalSheetRepository sheets;
+    private final FipeQueryService fipe;
 
     public CatalogQueryService(BrandRepository brands, CarModelRepository models,
-                               VersionRepository versions, TechnicalSheetRepository sheets) {
+                               VersionRepository versions, TechnicalSheetRepository sheets, FipeQueryService fipe) {
         this.brands = brands;
         this.models = models;
         this.versions = versions;
         this.sheets = sheets;
+        this.fipe = fipe;
     }
 
     public Page<VersionSummary> search(VersionSpecs.Filter filter, Pageable pageable) {
-        return versions.findAll(VersionSpecs.matching(filter), pageable).map(VersionSummary::of);
+        Page<Version> page = versions.findAll(VersionSpecs.matching(filter), pageable);
+        Map<Long, Latest> prices = fipe.latest(page.map(Version::getId).toList());
+        return page.map(v -> VersionSummary.of(v, prices.get(v.getId())));
     }
 
     public VersionDetail detail(Long id) {
@@ -46,7 +54,7 @@ public class CatalogQueryService {
                 .filter(v -> v.getStatus() == VersionStatus.ACTIVE)
                 .orElseThrow(() -> new NotFoundException("Versão " + id + " não encontrada"));
         var sheet = sheets.findById(id).orElseGet(() -> TechnicalSheet.emptyFor(version));
-        return VersionDetail.of(version, SheetDto.of(sheet), sheet.metrics());
+        return VersionDetail.of(version, SheetDto.of(sheet), sheet.metrics(), fipe.latest(id).orElse(null));
     }
 
     public List<BrandDto> brands() {
@@ -64,7 +72,8 @@ public class CatalogQueryService {
         if (!models.existsById(modelId)) {
             throw new NotFoundException("Modelo " + modelId + " não encontrado");
         }
-        return versions.findByModelIdAndStatusOrderByModelYearDescNameAsc(modelId, VersionStatus.ACTIVE)
-                .stream().map(VersionSummary::of).toList();
+        List<Version> list = versions.findByModelIdAndStatusOrderByModelYearDescNameAsc(modelId, VersionStatus.ACTIVE);
+        Map<Long, Latest> prices = fipe.latest(list.stream().map(Version::getId).toList());
+        return list.stream().map(v -> VersionSummary.of(v, prices.get(v.getId()))).toList();
     }
 }

@@ -73,6 +73,11 @@
       </label>
     </div>
 
+    @if (!isNew() && savedFipe(); as f) {
+      <app-fipe-status class="mt-4 block" [versionId]="versionId()!" [fipeCode]="f.code" [priceCents]="f.priceCents"
+                       [priceMonth]="f.month" [dirty]="dirtyParts().length > 0" (synced)="version.reload()" />
+    }
+
     @if (isNew()) {
       <div class="mt-4 flex justify-end">
         <button type="button" class="btn-primary h-9 px-4 text-sm disabled:opacity-50" [disabled]="saving()" (click)="create()">

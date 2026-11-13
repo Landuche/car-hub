@@ -21,3 +21,20 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL',
 export function money(cents: number): string {
   return brl.format(cents / 100);
 }
+
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MONTHS_LONG = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro',
+  'outubro', 'novembro', 'dezembro'];
+
+/** "2026-09" → "set/26" (ou "setembro de 2026" com long). */
+export function monthLabel(ym: string, long = false): string {
+  const [y, m] = ym.split('-').map(Number);
+  if (!y || !m) return ym;
+  return long ? `${MONTHS_LONG[m - 1]} de ${y}` : `${MONTHS[m - 1]}/${String(y).slice(2)}`;
+}
+
+/** -3.2 → "−3,2%", 1.5 → "+1,5%". */
+export function pct(value: number): string {
+  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+  return `${sign}${num(Math.abs(value), 1)}%`;
+}

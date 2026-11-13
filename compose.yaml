@@ -25,6 +25,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-carhub}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-seed}
       FIPE_TOKEN: ${FIPE_TOKEN:-}
+      FIPE_ENABLED: ${FIPE_ENABLED:-true}
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       MEDIA_DIR: /data/media
     ports:

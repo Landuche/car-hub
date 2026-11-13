@@ -35,6 +35,16 @@ carhub:
   media:
     # Fotos enviadas. No Docker é o volume /data/media.
     dir: ${MEDIA_DIR:./data/media}
+  fipe:
+    # Desligado = nenhuma chamada externa (as telas continuam lendo o que já está no banco).
+    enabled: ${FIPE_ENABLED:true}
+    base-url: ${FIPE_BASE_URL:https://fipe.parallelum.com.br/api/v2}
+    # Token gratuito em fipe.online aumenta a cota diária (500 -> 1000).
+    token: ${FIPE_TOKEN:}
+    # Todo dia às 6h procura o que falta; a FIPE publica uma tabela por mês.
+    cron: ${FIPE_CRON:0 0 6 * * *}
+    request-interval: 1500ms
+    max-requests-per-run: ${FIPE_MAX_REQUESTS:400}
 
 server:
   port: ${PORT:8080}

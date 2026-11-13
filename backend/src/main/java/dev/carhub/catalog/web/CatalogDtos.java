@@ -15,14 +15,14 @@ import dev.carhub.catalog.domain.sheet.SheetSections.Dimensions;
 import dev.carhub.catalog.domain.sheet.SheetSections.Drive;
 import dev.carhub.catalog.domain.sheet.SheetSections.Engine;
 import dev.carhub.catalog.domain.sheet.SheetSections.Performance;
+import dev.carhub.fipe.FipeQueryService.Latest;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 /**
  * Contratos da API pública do catálogo.
- * Campos de FIPE e avaliações já fazem parte do contrato e chegam preenchidos
- * nos próximos marcos (por enquanto voltam null/0).
+ * Avaliações já fazem parte do contrato e chegam preenchidas num próximo marco (por enquanto null/0).
  */
 public final class CatalogDtos {
 
@@ -55,11 +55,11 @@ public final class CatalogDtos {
             Double ratingAverage,
             int ratingCount
     ) {
-        static VersionSummary of(Version v) {
+        static VersionSummary of(Version v, Latest fipe) {
             CarModel m = v.getModel();
             return new VersionSummary(v.getId(), m.getBrand().getName(), m.getName(), v.getName(),
                     v.getModelYear(), v.getGeneration(), m.getBodyType(), v.getFuel(),
-                    Media.url(v.getMainPhoto()), null, null, 0);
+                    Media.url(v.getMainPhoto()), fipe == null ? null : fipe.priceCents(), null, 0);
         }
     }
 
@@ -99,14 +99,17 @@ public final class CatalogDtos {
             SheetDto sheet,
             DerivedMetrics metrics,
             Long fipePriceCents,
+            /** Mês de referência do preço FIPE ("2026-11"). */
+            String fipeMonth,
             Double ratingAverage,
             int ratingCount
     ) {
-        static VersionDetail of(Version v, SheetDto sheet, DerivedMetrics metrics) {
+        static VersionDetail of(Version v, SheetDto sheet, DerivedMetrics metrics, Latest fipe) {
             CarModel m = v.getModel();
             return new VersionDetail(v.getId(), BrandDto.of(m.getBrand()), ModelDto.of(m), v.getName(), v.getSlug(),
                     v.getModelYear(), v.getGeneration(), v.getFuel(), v.getOrigin(),
-                    v.getFipeCode(), Media.url(v.getMainPhoto()), sheet, metrics, null, null, 0);
+                    v.getFipeCode(), Media.url(v.getMainPhoto()), sheet, metrics,
+                    fipe == null ? null : fipe.priceCents(), fipe == null ? null : fipe.month(), null, 0);
         }
     }
 

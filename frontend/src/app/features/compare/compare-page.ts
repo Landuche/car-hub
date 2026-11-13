@@ -17,6 +17,7 @@ import { Mark, VersionSummary } from '../../core/api/catalog.models';
 import { CompareStore, MAX_COMPARE, versionLabel } from '../../core/compare.store';
 import { money } from '../../shared/format';
 import { CarArt } from '../../shared/ui/car-art';
+import { FipeChart, FipeSeries } from '../../shared/ui/fipe-chart';
 import { fillComparison } from '../catalog/compare-schema';
 import { VersionPicker } from './version-picker';
 
@@ -37,7 +38,7 @@ const MARK_LABEL: Record<Mark, string> = { BEST: 'melhor', MID: 'intermediário'
  */
 @Component({
   selector: 'app-compare-page',
-  imports: [RouterLink, CarArt, VersionPicker],
+  imports: [RouterLink, CarArt, VersionPicker, FipeChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './compare-page.html',
 })
@@ -60,6 +61,20 @@ export class ComparePage implements OnInit {
   protected readonly max = MAX_COMPARE;
 
   protected readonly versions = computed(() => this.comparison.value()?.versions ?? []);
+
+  /** Histórico FIPE de quem tem código; o gráfico só aparece com 2+ meses em alguma versão. */
+  private readonly histories = this.api.fipeHistories(() =>
+    this.versions().filter((v) => v.fipeCode).map((v) => v.id),
+  );
+  protected readonly fipeSeries = computed<FipeSeries[]>(() => {
+    const byId = new Map((this.histories.value() ?? []).filter((h) => !!h).map((h) => [h!.versionId, h!]));
+    // Cor pela posição da coluna, para casar com a legenda.
+    return this.versions()
+      .map((v, i) => ({ v, colorVar: `--series-${i + 1}`, h: byId.get(v.id) }))
+      .filter((x) => x.h?.points.length)
+      .map((x) => ({ label: versionLabel(x.v), points: x.h!.points, colorVar: x.colorVar }));
+  });
+  protected readonly showFipeChart = computed(() => this.fipeSeries().some((s) => s.points.length > 1));
 
   protected readonly sections = computed(() => {
     const c = this.comparison.value();

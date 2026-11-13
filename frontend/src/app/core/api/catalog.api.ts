@@ -1,6 +1,7 @@
-import { HttpParams, httpResource } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { Brand, CarModel, Comparison, Page, SearchFilter, VersionDetail, VersionSummary } from './catalog.models';
+import { HttpClient, HttpParams, httpResource } from '@angular/common/http';
+import { Injectable, inject, resource } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { Brand, CarModel, Comparison, FipeHistory, Page, SearchFilter, VersionDetail, VersionSummary } from './catalog.models';
 
 /**
  * Leituras do catálogo como httpResource: cada chamada devolve um recurso
@@ -9,6 +10,8 @@ import { Brand, CarModel, Comparison, Page, SearchFilter, VersionDetail, Version
  */
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
+  private readonly http = inject(HttpClient);
+
   search(filter: () => SearchFilter | undefined) {
     return httpResource<Page<VersionSummary>>(() => {
       const f = filter();
@@ -20,6 +23,29 @@ export class CatalogApi {
     return httpResource<VersionDetail>(() => {
       const v = id();
       return v ? `/api/versions/${v}` : undefined;
+    });
+  }
+
+  fipeHistory(id: () => number | undefined) {
+    return httpResource<FipeHistory>(() => {
+      const v = id();
+      return v ? `/api/versions/${v}/fipe-history` : undefined;
+    });
+  }
+
+  /** Históricos de várias versões de uma vez (gráfico do comparativo). */
+  fipeHistories(ids: () => number[]) {
+    return resource({
+      params: () => {
+        const v = ids();
+        return v.length ? v : undefined;
+      },
+      loader: ({ params }) =>
+        Promise.all(
+          params.map((id) =>
+            firstValueFrom(this.http.get<FipeHistory>(`/api/versions/${id}/fipe-history`)).catch(() => null),
+          ),
+        ),
     });
   }
 

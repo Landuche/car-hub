@@ -23,6 +23,10 @@
   --mid-soft: oklch(0.96 0.05 85);
   --worst: oklch(0.6 0.19 20);
   --worst-soft: oklch(0.95 0.04 20);
+  /* Linhas de gráfico (1 = mesma cor de destaque). */
+  --series-1: oklch(0.66 0.2 42);
+  --series-2: oklch(0.55 0.16 255);
+  --series-3: oklch(0.58 0.17 310);
   --shadow: 0 1px 2px oklch(0.2 0.01 60 / 0.06), 0 8px 24px -12px oklch(0.2 0.01 60 / 0.18);
   color-scheme: light;
 }
@@ -44,6 +48,9 @@
   --mid-soft: oklch(0.32 0.05 85);
   --worst: oklch(0.7 0.17 22);
   --worst-soft: oklch(0.27 0.05 22);
+  --series-1: oklch(0.72 0.18 45);
+  --series-2: oklch(0.72 0.13 250);
+  --series-3: oklch(0.74 0.14 310);
   --shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 32px -16px oklch(0 0 0 / 0.6);
   color-scheme: dark;
 }

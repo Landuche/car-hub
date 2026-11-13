@@ -40,7 +40,16 @@
           <dd class="num mt-1 text-2xl font-semibold">
             {{ v.fipePriceCents !== null ? money(v.fipePriceCents) : '—' }}
           </dd>
-          <dd class="mt-0.5 text-xs text-ink-3">{{ v.fipeCode ? 'Código ' + v.fipeCode : 'Sem código FIPE vinculado' }}</dd>
+          <dd class="mt-0.5 text-xs text-ink-3">
+            @if (v.fipeMonth) {
+              {{ monthLabel(v.fipeMonth, true) }}
+              @if (fipe.value()?.change12mPct; as c) {
+                · <span [class.text-worst]="c < 0" [class.text-best]="c > 0">{{ pct(c) }} em 12 meses</span>
+              }
+            } @else {
+              {{ v.fipeCode ? 'Código ' + v.fipeCode + ' · aguardando a FIPE' : 'Sem código FIPE vinculado' }}
+            }
+          </dd>
         </div>
         <div class="card p-4">
           <dt class="text-xs text-ink-3">Nota dos donos</dt>
@@ -85,6 +94,49 @@
       </div>
     }
   </section>
+
+  <!-- Preço FIPE -->
+  @if (fipe.value(); as h) {
+    @if (h.points.length) {
+      <section class="mt-12" aria-labelledby="fipe-title">
+        <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="fipe-title" class="text-xl font-semibold tracking-tight">Preço FIPE</h2>
+          <p class="text-xs text-ink-3">
+            Código {{ h.fipeCode }}@if (h.yearLabel) { · {{ h.yearLabel }} }
+          </p>
+        </div>
+        <div class="card p-5">
+          <div class="mb-4 flex flex-wrap gap-x-8 gap-y-3">
+            <div>
+              <p class="text-xs text-ink-3">{{ monthLabel(h.latest!.month, true) }}</p>
+              <p class="num text-2xl font-semibold">{{ money(h.latest!.priceCents) }}</p>
+            </div>
+            @if (h.change12mPct !== null) {
+              <div>
+                <p class="text-xs text-ink-3">Em 12 meses</p>
+                <p class="num text-2xl font-semibold" [class.text-worst]="h.change12mPct < 0" [class.text-best]="h.change12mPct > 0">
+                  {{ pct(h.change12mPct) }}
+                </p>
+              </div>
+            }
+            @if (h.changeTotalPct !== null) {
+              <div>
+                <p class="text-xs text-ink-3">Desde {{ monthLabel(h.points[0].month) }}</p>
+                <p class="num text-2xl font-semibold" [class.text-worst]="h.changeTotalPct < 0" [class.text-best]="h.changeTotalPct > 0">
+                  {{ pct(h.changeTotalPct) }}
+                </p>
+              </div>
+            }
+          </div>
+          <app-fipe-chart [series]="fipeSeries()" />
+          <p class="mt-3 text-[11px] leading-snug text-ink-3">
+            @if (h.zeroKm) { Valor de 0 km: a FIPE ainda não lista o ano {{ v.year }}. }
+            Fonte: Tabela FIPE. O CarHub guarda um ponto por mês, então o histórico cresce com o tempo.
+          </p>
+        </div>
+      </section>
+    }
+  }
 
   <!-- Números calculados -->
   @if (derived().length) {

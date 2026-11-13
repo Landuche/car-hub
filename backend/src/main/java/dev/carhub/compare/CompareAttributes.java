@@ -36,6 +36,8 @@ final class CompareAttributes {
     }
 
     static final List<Attribute> ALL = List.of(
+            new Attribute("fipe.price", LOWER_IS_BETTER, s -> dec(s.fipePriceCents())),
+
             new Attribute("performance.topSpeedKmh", HIGHER_IS_BETTER, s -> dec(s.sheet().performance().topSpeedKmh())),
             new Attribute("performance.accel0To100S", LOWER_IS_BETTER, s -> s.sheet().performance().accel0To100S()),
 

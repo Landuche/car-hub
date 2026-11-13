@@ -33,6 +33,57 @@ export interface ImportReport {
 }
 
 /** Erro do backend já mastigado para a tela. */
+export type FipeSyncStatus = 'OK' | 'NOT_FOUND' | 'ERROR';
+
+/** Vínculo da versão com a FIPE (null = ainda não sincronizada). */
+export interface FipeSyncState {
+  versionId: number;
+  fipeCode: string;
+  yearCode: string | null;
+  yearLabel: string | null;
+  status: FipeSyncStatus;
+  message: string | null;
+  checkedMonth: string | null;
+  checkedAt: string;
+}
+
+export interface FipeRunReport {
+  startedAt: string;
+  finishedAt: string;
+  reference: string | null;
+  linked: number;
+  updated: number;
+  removed: number;
+  notFound: number;
+  errors: number;
+  pending: number;
+  requests: number;
+  quotaExceeded: boolean;
+  failure: string | null;
+}
+
+export interface FipeAdminStatus {
+  enabled: boolean;
+  hasToken: boolean;
+  running: boolean;
+  lastRun: FipeRunReport | null;
+}
+
+export interface FipePriceRow {
+  fipeCode: string;
+  year: number;
+  month: string;
+  price: number;
+}
+
+export interface FipePriceReport {
+  total: number;
+  saved: number;
+  keptApi: number;
+  unmatched: number;
+  errors: { index: number; message: string }[];
+}
+
 export interface ApiProblem {
   title: string;
   detail: string;
@@ -101,6 +152,30 @@ export class AdminApi {
   /** Identificação + ficha numa transação (o que a tela de edição usa). */
   saveFull(id: number, version: VersionInput, sheet: SheetInput) {
     return firstValueFrom(this.http.put<VersionDetail>(`/api/admin/versions/${id}/full`, { version, sheet }));
+  }
+
+  // ---- FIPE ----------------------------------------------------------------
+
+  fipeStatus() {
+    return firstValueFrom(this.http.get<FipeAdminStatus>('/api/admin/fipe'));
+  }
+
+  /** Dispara a sincronização geral em segundo plano. */
+  fipeSyncAll() {
+    return firstValueFrom(this.http.post<FipeAdminStatus>('/api/admin/fipe/sync', null));
+  }
+
+  fipeState(versionId: number) {
+    return firstValueFrom(this.http.get<FipeSyncState | null>(`/api/admin/versions/${versionId}/fipe`));
+  }
+
+  /** Refaz o vínculo da versão agora (espera a resposta da FIPE). */
+  fipeSyncVersion(versionId: number) {
+    return firstValueFrom(this.http.post<FipeSyncState>(`/api/admin/versions/${versionId}/fipe/sync`, null));
+  }
+
+  importFipePrices(prices: FipePriceRow[]) {
+    return firstValueFrom(this.http.post<FipePriceReport>('/api/admin/fipe/prices', { prices }));
   }
 
   replaceSheet(id: number, sheet: SheetInput) {

@@ -28,6 +28,14 @@ Defina `ADMIN_TOKEN` no `.env` (veja `.env.example`), suba o compose e abra `/ad
 Sem `ADMIN_TOKEN`, o admin fica fechado. Os dados cadastrados ficam no volume `pgdata`:
 `docker compose down -v` apaga tudo.
 
+**Preço FIPE**
+
+Versões com código FIPE são sincronizadas com a API [Parallelum v2](https://deividfortuna.github.io/fipe/v2):
+ao subir o servidor, logo depois de salvar no admin e todo dia às 6h (`FIPE_CRON`). As telas nunca chamam
+a API, só leem o banco. A API gratuita devolve só os últimos 3 meses, então o histórico é guardado aqui
+e cresce mês a mês. Meses antigos podem entrar por arquivo na aba **FIPE** do admin.
+`FIPE_TOKEN` (gratuito, em fipe.online) aumenta a cota diária e `FIPE_ENABLED=false` desliga as chamadas.
+
 **Testes**
 
 ```bash

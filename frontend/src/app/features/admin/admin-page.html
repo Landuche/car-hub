@@ -32,7 +32,7 @@
   </div>
 
   <nav class="mt-5 flex gap-1 border-b border-line" aria-label="Seções do admin">
-    @for (t of [{ id: null, label: 'Editar catálogo' }, { id: 'importar', label: 'Importar em lote' }]; track t.label) {
+    @for (t of [{ id: null, label: 'Editar catálogo' }, { id: 'importar', label: 'Importar em lote' }, { id: 'fipe', label: 'FIPE' }]; track t.label) {
       <button type="button" class="-mb-px border-b-2 px-3 pb-2.5 text-sm transition"
               [class.border-accent]="(aba() ?? null) === t.id" [class.font-medium]="(aba() ?? null) === t.id"
               [class.border-transparent]="(aba() ?? null) !== t.id" [class.text-ink-2]="(aba() ?? null) !== t.id"
@@ -50,6 +50,8 @@
 
   @if (aba() === 'importar') {
     <div class="mt-6"><app-import-panel (imported)="onImported()" /></div>
+  } @else if (aba() === 'fipe') {
+    <div class="mt-6"><app-fipe-panel /></div>
   } @else {
   <div class="mt-6 grid gap-6 lg:grid-cols-[17rem_1fr] lg:items-start">
     <!-- Navegação -->

@@ -73,6 +73,8 @@ export interface VersionDetail {
   sheet: TechnicalSheet;
   metrics: DerivedMetrics;
   fipePriceCents: number | null;
+  /** Mês de referência do preço FIPE ("2026-11"). */
+  fipeMonth: string | null;
   ratingAverage: number | null;
   ratingCount: number;
 }
@@ -121,4 +123,24 @@ export interface SearchFilter {
   fuel?: Fuel | null;
   page?: number;
   size?: number;
+}
+
+/** GET /api/versions/{id}/fipe-history — o histórico é montado mês a mês pelo CarHub. */
+export interface FipeHistory {
+  versionId: number;
+  fipeCode: string | null;
+  /** Ano-combustível usado na FIPE ("2026 Flex"). */
+  yearLabel: string | null;
+  /** Preço de 0 km (a FIPE ainda não lista o ano da versão). */
+  zeroKm: boolean;
+  points: FipePoint[];
+  latest: { priceCents: number; month: string } | null;
+  changeTotalPct: number | null;
+  change12mPct: number | null;
+}
+
+export interface FipePoint {
+  month: string;
+  priceCents: number;
+  source: 'API' | 'IMPORT';
 }

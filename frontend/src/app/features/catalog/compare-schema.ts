@@ -1,6 +1,6 @@
 import { ConsumptionPick, DerivedMetrics, Mark, RangeFigure, VersionDetail } from '../../core/api/catalog.models';
 import { ENERGY_LABEL } from '../../shared/labels';
-import { num, smartNum } from '../../shared/format';
+import { money, monthLabel, num, smartNum } from '../../shared/format';
 import { SHEET_SCHEMA } from './sheet-schema';
 
 /** Uma célula do comparativo: número/texto, unidade e uma nota opcional ("gasolina"). */
@@ -64,8 +64,22 @@ export const EFFICIENCY_ROWS: CompareRow[] = [
   { key: 'range.highway', label: 'Autonomia rodoviária', hint: 'Tanque × consumo.', value: (v) => bestRange(v, 'highwayKm') },
 ];
 
-/** Seções do comparativo: a ficha (mesmo SHEET_SCHEMA da versão) + consumo e métricas. */
+/** Preço FIPE do mês mais recente que o CarHub tem. */
+export const PRICE_ROWS: CompareRow[] = [
+  {
+    key: 'fipe.price',
+    label: 'Preço FIPE',
+    hint: 'Menor é melhor.',
+    value: (v) =>
+      v.fipePriceCents === null
+        ? null
+        : { text: money(v.fipePriceCents), note: v.fipeMonth ? monthLabel(v.fipeMonth) : undefined },
+  },
+];
+
+/** Seções do comparativo: preço, a ficha (mesmo SHEET_SCHEMA da versão), consumo e métricas. */
 export const COMPARE_SCHEMA: CompareSection[] = [
+  { id: 'price', title: 'Preço', rows: PRICE_ROWS },
   ...SHEET_SCHEMA.filter((s) => !s.dynamicRows).map((s) => ({
     id: s.id,
     title: s.title,

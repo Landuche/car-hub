@@ -5,6 +5,7 @@ import { AdminApi, ApiProblem, toProblem } from '../../core/admin/admin.api';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { BodyType, VersionDetail } from '../../core/api/catalog.models';
 import { BODY_LABEL } from '../../shared/labels';
+import { FipePanel } from './fipe-panel';
 import { ImportPanel } from './import-panel';
 import { VersionEditor } from './version-editor';
 
@@ -16,7 +17,7 @@ const optionalNumber = (v: unknown) => (v === undefined || v === null || v === '
  */
 @Component({
   selector: 'app-admin-page',
-  imports: [VersionEditor, ImportPanel],
+  imports: [VersionEditor, ImportPanel, FipePanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-page.html',
 })
@@ -25,7 +26,7 @@ export class AdminPage {
   readonly model = input(undefined, { transform: optionalNumber });
   readonly v = input(undefined, { transform: optionalNumber });
   readonly nova = input<string>();
-  /** ?aba=importar */
+  /** ?aba=importar | fipe */
   readonly aba = input<string>();
 
   protected readonly auth = inject(AdminAuth);

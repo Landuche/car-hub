@@ -23,6 +23,7 @@ export function fakeVersion(id: number, patch: { engine?: Record<string, unknown
       ...patch.metrics,
     },
     fipePriceCents: null,
+    fipeMonth: null,
     ratingAverage: null,
     ratingCount: 0,
   };

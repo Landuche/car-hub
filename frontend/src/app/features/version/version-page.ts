@@ -4,7 +4,8 @@ import { RouterLink } from '@angular/router';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { CarArt } from '../../shared/ui/car-art';
 import { BODY_LABEL, FUEL_LABEL, ORIGIN_LABEL } from '../../shared/labels';
-import { money, num, smartNum } from '../../shared/format';
+import { money, monthLabel, num, pct, smartNum } from '../../shared/format';
+import { FipeChart } from '../../shared/ui/fipe-chart';
 import { fillSheet } from '../catalog/sheet-schema';
 import { METRIC_ROWS, EFFICIENCY_ROWS } from '../catalog/compare-schema';
 import { CompareStore, versionLabel } from '../../core/compare.store';
@@ -12,7 +13,7 @@ import { CompareStore, versionLabel } from '../../core/compare.store';
 /** Ficha da versão: cabeçalho, números-chave e seções recolhíveis. */
 @Component({
   selector: 'app-version-page',
-  imports: [RouterLink, CarArt],
+  imports: [RouterLink, CarArt, FipeChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './version-page.html',
 })
@@ -25,6 +26,12 @@ export class VersionPage {
   protected readonly compare = inject(CompareStore);
 
   protected readonly version = this.api.version(() => (Number.isFinite(this.id()) ? this.id() : undefined));
+  /** Histórico só quando há código FIPE (sem código não há o que buscar). */
+  protected readonly fipe = this.api.fipeHistory(() => (this.version.value()?.fipeCode ? this.id() : undefined));
+  protected readonly fipeSeries = computed(() => {
+    const h = this.fipe.value();
+    return h?.points.length ? [{ label: 'Preço FIPE', points: h.points }] : [];
+  });
 
   protected readonly sections = computed(() => {
     const v = this.version.value();
@@ -65,6 +72,8 @@ export class VersionPage {
   protected readonly origin = ORIGIN_LABEL;
   protected readonly money = money;
   protected readonly num = num;
+  protected readonly pct = pct;
+  protected readonly monthLabel = monthLabel;
 
   constructor() {
     effect(() => {

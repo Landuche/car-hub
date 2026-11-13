@@ -1,3 +1,4 @@
+import { FipeStatus } from './fipe-status';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -52,7 +53,7 @@ type PendingPhoto = { kind: 'upload'; blob: Blob; previewUrl: string } | { kind:
  */
 @Component({
   selector: 'app-version-editor',
-  imports: [RouterLink, CarArt],
+  imports: [RouterLink, CarArt, FipeStatus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './version-editor.html',
 })
@@ -85,6 +86,11 @@ export class VersionEditor {
     computation: () => null,
   });
 
+  /** Código FIPE já salvo (o quadro FIPE só faz sentido para ele). */
+  protected readonly savedFipe = computed(() => {
+    const v = this.saved();
+    return v?.fipeCode ? { code: v.fipeCode, priceCents: v.fipePriceCents, month: v.fipeMonth } : null;
+  });
   protected readonly identityDirty = computed(() => JSON.stringify(this.identity()) !== JSON.stringify(this.savedIdentity()));
   protected readonly sheetDirty = computed(() => JSON.stringify(this.sheet()) !== JSON.stringify(this.savedSheet()));
   protected readonly dirtyParts = computed(() => {

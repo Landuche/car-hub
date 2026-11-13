@@ -9,6 +9,7 @@ import dev.carhub.catalog.web.CatalogDtos.BrandDto;
 import dev.carhub.catalog.web.CatalogDtos.ModelDto;
 import dev.carhub.catalog.web.CatalogDtos.VersionDetail;
 import jakarta.validation.Valid;
+import dev.carhub.fipe.FipeScheduler;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -32,10 +33,18 @@ public class AdminController {
 
     private final AdminService service;
     private final ImportService importer;
+    private final FipeScheduler fipe;
 
-    public AdminController(AdminService service, ImportService importer) {
+    public AdminController(AdminService service, ImportService importer, FipeScheduler fipe) {
         this.service = service;
         this.importer = importer;
+        this.fipe = fipe;
+    }
+
+    /** Código FIPE novo ou trocado: a sincronização em segundo plano pega na hora (o serviço já commitou). */
+    private <T> T thenSyncFipe(T result) {
+        fipe.triggerSoon();
+        return result;
     }
 
     /**
@@ -45,7 +54,8 @@ public class AdminController {
     @PostMapping("/import")
     public ImportService.ImportReport importVersions(@RequestBody ImportService.ImportRequest request,
                                                      @RequestParam(defaultValue = "false") boolean dryRun) {
-        return importer.run(request, dryRun);
+        var report = importer.run(request, dryRun);
+        return dryRun ? report : thenSyncFipe(report);
     }
 
     /** Só confirma que o token vale (tela de entrada do admin). */
@@ -69,12 +79,12 @@ public class AdminController {
     @PostMapping("/models/{modelId}/versions")
     @ResponseStatus(HttpStatus.CREATED)
     public VersionDetail createVersion(@PathVariable Long modelId, @Valid @RequestBody VersionInput in) {
-        return service.createVersion(modelId, in);
+        return thenSyncFipe(service.createVersion(modelId, in));
     }
 
     @PutMapping("/versions/{id}")
     public VersionDetail updateVersion(@PathVariable Long id, @Valid @RequestBody VersionInput in) {
-        return service.updateVersion(id, in);
+        return thenSyncFipe(service.updateVersion(id, in));
     }
 
     /** multipart/form-data com o campo "file" (JPG ou PNG, até 15 MB). */
@@ -91,7 +101,7 @@ public class AdminController {
     /** O que a tela de edição usa: identificação + ficha numa transação. */
     @PutMapping("/versions/{id}/full")
     public VersionDetail saveFull(@PathVariable Long id, @Valid @RequestBody FullInput in) {
-        return service.saveFull(id, in);
+        return thenSyncFipe(service.saveFull(id, in));
     }
 
     @PutMapping("/versions/{id}/sheet")
