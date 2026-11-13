@@ -57,7 +57,7 @@ import { CompareTray } from './features/compare/compare-tray';
       <router-outlet />
     </main>
 
-    @if (compare.count() && !onComparePage()) {
+    @if (compare.count() && !hideTray()) {
       <app-compare-tray />
     }
 
@@ -74,10 +74,11 @@ export class App {
   protected readonly compare = inject(CompareStore);
 
   private readonly router = inject(Router);
-  protected readonly onComparePage = toSignal(
+  /** A bandeja some onde atrapalha: no próprio comparativo e no admin (barra de salvar). */
+  protected readonly hideTray = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
-      map((e) => e.urlAfterRedirects.startsWith('/comparar')),
+      map((e) => /^\/(comparar|admin)/.test(e.urlAfterRedirects)),
     ),
     { initialValue: false },
   );

@@ -1,0 +1,194 @@
+@if (!isNew() && !version.hasValue()) {
+  @if (version.error()) {
+    <p class="card px-6 py-10 text-center text-sm text-ink-2">Não deu para carregar essa versão.</p>
+  } @else {
+    <div class="space-y-3" aria-busy="true">
+      <div class="h-40 animate-pulse rounded-2xl bg-surface-2"></div>
+      <div class="h-72 animate-pulse rounded-2xl bg-surface-2"></div>
+    </div>
+  }
+} @else {
+  @let id = identity();
+  @let err = errors();
+
+  @if (problem(); as p) {
+    <div class="mb-4 rounded-2xl border border-worst/40 bg-worst-soft px-4 py-3 text-sm" role="alert">
+      <p class="font-medium">{{ p.title }}</p>
+      <p class="text-ink-2">{{ p.detail }}</p>
+    </div>
+  }
+
+  <!-- Identificação -->
+  <section class="card p-5">
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+      <h2 class="flex-1 text-lg font-semibold tracking-tight">
+        @if (isNew()) { Nova versão } @else { {{ version.value()!.brand.name }} {{ version.value()!.model.name }} }
+      </h2>
+      @if (!isNew()) {
+        <a [routerLink]="['/versoes', versionId()]" target="_blank" class="btn-ghost h-8 px-3 text-xs">
+          Ver ficha pública
+          <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M14 5h5v5M19 5l-8 8M10 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" />
+          </svg>
+        </a>
+      }
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-6">
+      <label class="sm:col-span-3">
+        <span class="mb-1 block text-xs text-ink-2">Nome da versão</span>
+        <input class="field h-10 w-full" [class.!border-worst]="err['name']" [value]="id.name"
+               placeholder="ex.: LXS 1.8 AT" (input)="setIdentity('name', $any($event.target).value)" />
+        @if (err['name']) { <span class="mt-1 block text-xs text-worst">{{ err['name'] }}</span> }
+      </label>
+      <label class="sm:col-span-1">
+        <span class="mb-1 block text-xs text-ink-2">Ano-modelo</span>
+        <input class="field num h-10 w-full" inputmode="numeric" [class.!border-worst]="err['year']" [value]="id.year"
+               placeholder="2010" (input)="setIdentity('year', $any($event.target).value)" />
+        @if (err['year']) { <span class="mt-1 block text-xs text-worst">{{ err['year'] }}</span> }
+      </label>
+      <label class="sm:col-span-2">
+        <span class="mb-1 block text-xs text-ink-2">Geração</span>
+        <input class="field h-10 w-full" [value]="id.generation" placeholder="ex.: E46"
+               (input)="setIdentity('generation', $any($event.target).value)" />
+      </label>
+      <label class="sm:col-span-2">
+        <span class="mb-1 block text-xs text-ink-2">Combustível / energia</span>
+        <select class="field h-10 w-full" (change)="setIdentity('fuel', $any($event.target).value)">
+          @for (fu of fuels; track fu) { <option [value]="fu" [selected]="fu === id.fuel">{{ fuelLabel[fu] }}</option> }
+        </select>
+      </label>
+      <label class="sm:col-span-2">
+        <span class="mb-1 block text-xs text-ink-2">Origem</span>
+        <select class="field h-10 w-full" (change)="setIdentity('origin', $any($event.target).value)">
+          <option value="" [selected]="!id.origin">—</option>
+          @for (o of origins; track o) { <option [value]="o" [selected]="o === id.origin">{{ originLabel[o] }}</option> }
+        </select>
+      </label>
+      <label class="sm:col-span-2">
+        <span class="mb-1 block text-xs text-ink-2">Código FIPE</span>
+        <input class="field num h-10 w-full" [class.!border-worst]="err['fipeCode']" [value]="id.fipeCode"
+               placeholder="001234-5" (input)="setIdentity('fipeCode', $any($event.target).value)" />
+        @if (err['fipeCode']) { <span class="mt-1 block text-xs text-worst">{{ err['fipeCode'] }}</span> }
+      </label>
+    </div>
+
+    <div class="mt-4 flex items-center justify-end gap-3">
+      @if (identityDirty() && !isNew()) { <span class="text-xs text-mid">alterações não salvas</span> }
+      <button type="button" class="btn-primary h-9 px-4 text-sm disabled:opacity-50"
+              [disabled]="saving() !== null || (!isNew() && !identityDirty())" (click)="saveIdentity()">
+        {{ saving() === 'identity' ? 'Salvando…' : isNew() ? 'Criar versão' : 'Salvar identificação' }}
+      </button>
+    </div>
+  </section>
+
+  @if (!isNew()) {
+    <!-- Ficha -->
+    <div class="mt-6 space-y-4">
+      @for (section of form; track section.id) {
+        <section class="card p-5">
+          <div class="mb-4 flex items-baseline justify-between">
+            <h3 class="font-semibold">{{ section.title }}</h3>
+            <span class="num text-xs text-ink-3">{{ filledIn(section, sheet()) }}/{{ section.fields.length }}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            @for (field of section.fields; track field.key) {
+              @let e = err[field.key];
+              <label [class.col-span-2]="field.wide" [class.sm:col-span-2]="field.wide">
+                <span class="mb-1 block truncate text-xs text-ink-2">{{ field.label }}</span>
+                @if (field.kind === 'enum') {
+                  <select class="field h-10 w-full" (change)="setValue(field.key, $any($event.target).value)">
+                    <option value="" [selected]="!sheet().values[field.key]">—</option>
+                    @for (o of field.options; track o) {
+                      <option [value]="o" [selected]="o === sheet().values[field.key]">{{ enumLabel[o] ?? o }}</option>
+                    }
+                  </select>
+                } @else {
+                  <span class="relative block">
+                    <input class="field h-10 w-full" [class.num]="field.kind !== 'text'" [class.pr-12]="field.unit"
+                           [class.!border-worst]="e" [value]="sheet().values[field.key] ?? ''"
+                           [attr.inputmode]="field.kind === 'int' ? 'numeric' : field.kind === 'dec' ? 'decimal' : null"
+                           [placeholder]="field.placeholder ?? ''"
+                           (input)="setValue(field.key, $any($event.target).value)" />
+                    @if (field.unit) {
+                      <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-ink-3">{{ field.unit }}</span>
+                    }
+                  </span>
+                }
+                @if (e) { <span class="mt-1 block text-xs text-worst">{{ e }}</span> }
+              </label>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Consumo -->
+      <section class="card p-5">
+        <div class="mb-1 flex items-baseline justify-between">
+          <h3 class="font-semibold">Consumo</h3>
+          <span class="text-xs text-ink-3">uma linha por energia · {{ fuelLabel[version.value()!.fuel] }}</span>
+        </div>
+        <p class="mb-4 text-xs text-ink-3">As energias permitidas seguem o combustível salvo da versão.</p>
+
+        <div class="space-y-2">
+          @for (c of sheet().consumption; track c.energy; let i = $index) {
+            <div class="grid grid-cols-[6.5rem_1fr_1fr_auto] items-start gap-2 sm:grid-cols-[9rem_1fr_1fr_auto]">
+              <span class="chip h-10 justify-center">{{ energyLabel[c.energy] }}</span>
+              @for (k of ['city', 'highway']; track k) {
+                @let ek = err['consumption[' + i + '].' + k];
+                <label class="block">
+                  <span class="sr-only">{{ k === 'city' ? 'Urbano' : 'Rodoviário' }}</span>
+                  <span class="relative block">
+                    <input class="field num h-10 w-full pr-16" inputmode="decimal" [class.!border-worst]="ek"
+                           [placeholder]="k === 'city' ? 'urbano' : 'rodoviário'" [value]="$any(c)[k]"
+                           (input)="setConsumption(i, $any(k), $any($event.target).value)" />
+                    <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-ink-3">{{ unitOf(c.energy) }}</span>
+                  </span>
+                  @if (ek) { <span class="mt-1 block text-xs text-worst">{{ ek }}</span> }
+                </label>
+              }
+              <button type="button" class="btn-ghost size-10 p-0 text-ink-3 hover:text-worst" (click)="removeConsumption(i)"
+                      [attr.aria-label]="'Remover consumo de ' + energyLabel[c.energy]">
+                <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+          } @empty {
+            <p class="text-sm text-ink-3">Sem dados de consumo.</p>
+          }
+        </div>
+
+        @if (addableEnergies().length) {
+          <div class="mt-3 flex flex-wrap gap-2">
+            @for (en of addableEnergies(); track en) {
+              <button type="button" class="btn-ghost h-8 border border-dashed border-line px-3 text-xs" (click)="addConsumption(en)">
+                + {{ energyLabel[en] }}
+              </button>
+            }
+          </div>
+        }
+      </section>
+    </div>
+
+    <!-- Barra de salvar da ficha -->
+    <div class="sticky bottom-4 z-20 mt-6">
+      <div class="card flex items-center gap-3 px-4 py-3 shadow-xl">
+        <p class="flex-1 text-sm">
+          @if (sheetDirty()) {
+            <span class="text-mid">●</span> Ficha com alterações não salvas
+          } @else if (savedAt()) {
+            <span class="text-best">●</span> Salvo às {{ savedAt() }}
+          } @else {
+            <span class="text-ink-3">Ficha sem alterações</span>
+          }
+        </p>
+        <button type="button" class="btn-ghost h-9 px-3 text-sm" [disabled]="!sheetDirty()" (click)="resetSheet()">Desfazer</button>
+        <button type="button" class="btn-primary h-9 px-4 text-sm disabled:opacity-50"
+                [disabled]="saving() !== null || !sheetDirty()" (click)="saveSheet()">
+          {{ saving() === 'sheet' ? 'Salvando…' : 'Salvar ficha' }}
+        </button>
+      </div>
+    </div>
+  }
+}

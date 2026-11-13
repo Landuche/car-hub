@@ -15,5 +15,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/compare/compare-page').then((m) => m.ComparePage),
     title: 'Comparativo — CarHub',
   },
+  {
+    path: 'admin',
+    loadComponent: () => import('./features/admin/admin-page').then((m) => m.AdminPage),
+    title: 'Admin — CarHub',
+  },
   { path: '**', redirectTo: '' },
 ];

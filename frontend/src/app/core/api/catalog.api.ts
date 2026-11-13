@@ -1,6 +1,6 @@
 import { HttpParams, httpResource } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Brand, Comparison, Page, SearchFilter, VersionDetail, VersionSummary } from './catalog.models';
+import { Brand, CarModel, Comparison, Page, SearchFilter, VersionDetail, VersionSummary } from './catalog.models';
 
 /**
  * Leituras do catálogo como httpResource: cada chamada devolve um recurso
@@ -32,6 +32,18 @@ export class CatalogApi {
 
   brands() {
     return httpResource<Brand[]>(() => '/api/brands', { defaultValue: [] });
+  }
+
+  models(brandId: () => number | undefined) {
+    return httpResource<CarModel[]>(() => (brandId() ? `/api/brands/${brandId()}/models` : undefined), {
+      defaultValue: [],
+    });
+  }
+
+  modelVersions(modelId: () => number | undefined) {
+    return httpResource<VersionSummary[]>(() => (modelId() ? `/api/models/${modelId()}/versions` : undefined), {
+      defaultValue: [],
+    });
   }
 }
 

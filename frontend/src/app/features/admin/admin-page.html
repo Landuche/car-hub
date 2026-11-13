@@ -1,0 +1,147 @@
+@if (!auth.token()) {
+  <!-- Entrada -->
+  <div class="mx-auto mt-16 max-w-sm">
+    <div class="card p-6">
+      <div class="mb-5 grid size-11 place-items-center rounded-xl bg-surface-2 text-ink-2">
+        <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </svg>
+      </div>
+      <h1 class="text-xl font-semibold tracking-tight">Admin do catálogo</h1>
+      <p class="mt-1 text-sm text-ink-2">Entre com o <span class="font-mono text-xs">ADMIN_TOKEN</span> do servidor.</p>
+      <form class="mt-5 space-y-3" (submit)="$event.preventDefault(); signIn()">
+        <input type="password" class="field h-10 w-full" placeholder="Token" autocomplete="current-password"
+               aria-label="Token de admin" [value]="tokenText()" (input)="tokenText.set(value($event)); signInFailed.set(false)" />
+        @if (signInFailed()) {
+          <p class="text-xs text-worst">Token não aceito (ou o servidor está sem ADMIN_TOKEN).</p>
+        }
+        <button type="submit" class="btn-primary h-10 w-full" [disabled]="!tokenText().trim() || signingIn()">
+          {{ signingIn() ? 'Conferindo…' : 'Entrar' }}
+        </button>
+      </form>
+    </div>
+    <p class="mt-3 text-center text-xs text-ink-3">Provisório: vira login com conta de admin no marco de contas.</p>
+  </div>
+} @else {
+  <div class="flex items-center justify-between pt-8">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight">Admin do catálogo</h1>
+      <p class="mt-0.5 text-sm text-ink-2">Escolha marca → modelo → versão. Campo vazio = sem dado.</p>
+    </div>
+    <button type="button" class="btn-ghost h-9 px-3 text-sm" (click)="auth.signOut()">Sair</button>
+  </div>
+
+  @if (problem(); as p) {
+    <div class="mt-4 rounded-2xl border border-worst/40 bg-worst-soft px-4 py-3 text-sm" role="alert">
+      <span class="font-medium">{{ p.title }}:</span> {{ p.detail }}
+    </div>
+  }
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-[17rem_1fr] lg:items-start">
+    <!-- Navegação -->
+    <aside class="card space-y-5 p-4 lg:sticky lg:top-20">
+      <!-- Marca -->
+      <div>
+        <div class="mb-1.5 flex items-center justify-between">
+          <span class="text-xs font-medium text-ink-2">Marca</span>
+          <button type="button" class="text-xs text-accent hover:underline"
+                  (click)="newBrand.set(newBrand() ? null : { name: '', country: '' })">
+            {{ newBrand() ? 'cancelar' : '+ nova' }}
+          </button>
+        </div>
+        @if (newBrand(); as nb) {
+          <form class="space-y-2" (submit)="$event.preventDefault(); createBrand()">
+            <input class="field h-9 w-full text-sm" placeholder="Nome (ex.: Fiat)" aria-label="Nome da marca" [value]="nb.name"
+                   (input)="newBrand.set({ name: value($event), country: nb.country })" />
+            <input class="field h-9 w-full text-sm uppercase" placeholder="País (ISO, ex.: IT)" maxlength="2"
+                   aria-label="País da marca" [value]="nb.country" (input)="newBrand.set({ name: nb.name, country: value($event) })" />
+            <button class="btn-primary h-9 w-full text-sm" [disabled]="busy() || !nb.name.trim()">Criar marca</button>
+          </form>
+        } @else {
+          <select class="field h-9 w-full text-sm" aria-label="Marca"
+                  (change)="go({ brand: value($event) || null, model: null, v: null, nova: null })">
+            <option value="" [selected]="!brand()">Escolha…</option>
+            @for (b of brands.value(); track b.id) {
+              <option [value]="b.id" [selected]="b.id === brand()">{{ b.name }}</option>
+            }
+          </select>
+        }
+      </div>
+
+      <!-- Modelo -->
+      @if (brand()) {
+        <div>
+          <div class="mb-1.5 flex items-center justify-between">
+            <span class="text-xs font-medium text-ink-2">Modelo</span>
+            <button type="button" class="text-xs text-accent hover:underline"
+                    (click)="newModel.set(newModel() ? null : { name: '', bodyType: 'SEDAN' })">
+              {{ newModel() ? 'cancelar' : '+ novo' }}
+            </button>
+          </div>
+          @if (newModel(); as nm) {
+            <form class="space-y-2" (submit)="$event.preventDefault(); createModel()">
+              <input class="field h-9 w-full text-sm" placeholder="Nome (ex.: Uno)" aria-label="Nome do modelo" [value]="nm.name"
+                     (input)="newModel.set({ name: value($event), bodyType: nm.bodyType })" />
+              <select class="field h-9 w-full text-sm" aria-label="Carroceria"
+                      (change)="newModel.set({ name: nm.name, bodyType: $any(value($event)) })">
+                @for (t of bodyTypes; track t) { <option [value]="t" [selected]="t === nm.bodyType">{{ bodyLabel[t] }}</option> }
+              </select>
+              <button class="btn-primary h-9 w-full text-sm" [disabled]="busy() || !nm.name.trim()">Criar modelo</button>
+            </form>
+          } @else {
+            <select class="field h-9 w-full text-sm" aria-label="Modelo"
+                    (change)="go({ model: value($event) || null, v: null, nova: null })">
+              <option value="" [selected]="!model()">Escolha…</option>
+              @for (m of models.value(); track m.id) {
+                <option [value]="m.id" [selected]="m.id === model()">{{ m.name }} · {{ bodyLabel[m.bodyType] }}</option>
+              }
+            </select>
+          }
+        </div>
+      }
+
+      <!-- Versões -->
+      @if (model()) {
+        <div>
+          <span class="mb-1.5 block text-xs font-medium text-ink-2">Versões</span>
+          <ul class="space-y-1">
+            @for (ver of versions.value(); track ver.id) {
+              <li>
+                <button type="button" (click)="go({ v: ver.id, nova: null })"
+                        class="flex w-full items-baseline gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition hover:bg-surface-2"
+                        [class.bg-surface-2]="ver.id === v() && !nova()" [class.font-medium]="ver.id === v() && !nova()">
+                  <span class="num text-xs text-ink-3">{{ ver.year }}</span>
+                  <span class="truncate">{{ ver.name }}</span>
+                </button>
+              </li>
+            } @empty {
+              <li class="px-2.5 py-1 text-xs text-ink-3">Nenhuma versão ainda.</li>
+            }
+          </ul>
+          <button type="button" class="btn-ghost mt-2 h-9 w-full border border-dashed border-line text-sm"
+                  [class.bg-surface-2]="creatingVersion()" (click)="go({ nova: '1', v: null })">
+            + Nova versão
+          </button>
+        </div>
+      }
+    </aside>
+
+    <!-- Editor -->
+    <div class="min-w-0">
+      @if (creatingVersion()) {
+        <app-version-editor [modelId]="model()" (created)="onVersionCreated($event)" />
+      } @else if (v()) {
+        <app-version-editor [versionId]="v()" (changed)="onVersionChanged()" />
+      } @else {
+        <div class="card flex flex-col items-center px-6 py-20 text-center">
+          <p class="font-medium">Nada selecionado</p>
+          <p class="mt-1 max-w-xs text-sm text-ink-2">
+            @if (!brand()) { Comece escolhendo (ou criando) uma marca. }
+            @else if (!model()) { Agora escolha ou crie um modelo. }
+            @else { Escolha uma versão na lista ou crie uma nova. }
+          </p>
+        </div>
+      }
+    </div>
+  </div>
+}
