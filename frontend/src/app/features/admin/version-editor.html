@@ -73,49 +73,49 @@
       </label>
     </div>
 
-    <div class="mt-4 flex items-center justify-end gap-3">
-      @if (identityDirty() && !isNew()) { <span class="text-xs text-mid">alterações não salvas</span> }
-      <button type="button" class="btn-primary h-9 px-4 text-sm disabled:opacity-50"
-              [disabled]="saving() !== null || (!isNew() && !identityDirty())" (click)="saveIdentity()">
-        {{ saving() === 'identity' ? 'Salvando…' : isNew() ? 'Criar versão' : 'Salvar identificação' }}
-      </button>
-    </div>
+    @if (isNew()) {
+      <div class="mt-4 flex justify-end">
+        <button type="button" class="btn-primary h-9 px-4 text-sm disabled:opacity-50" [disabled]="saving()" (click)="create()">
+          {{ saving() ? 'Criando…' : 'Criar versão' }}
+        </button>
+      </div>
+    }
   </section>
 
   @if (!isNew()) {
     <!-- Foto principal -->
     @let v = version.value()!;
-    @let ph = photo();
+    @let pending = pendingPhoto();
     <section class="card mt-6 p-5">
-      <div class="mb-4 flex items-baseline justify-between">
+      <div class="mb-4 flex items-baseline justify-between gap-3">
         <h3 class="font-semibold">Foto principal</h3>
         <span class="text-xs text-ink-3">aparece no card, na ficha e no comparativo</span>
       </div>
 
       <div class="grid gap-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <label class="group relative block cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed transition"
-               [class.border-accent]="dragging()" [class.border-transparent]="!dragging()"
+               [class.border-accent]="dragging() || pending" [class.border-transparent]="!dragging() && !pending"
                (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
-          <app-car-art class="aspect-[16/10] rounded-xl" [photoUrl]="v.photoUrl"
+          <app-car-art class="aspect-[16/10] rounded-xl" [photoUrl]="previewUrl()"
                        [label]="v.brand.name + ' ' + v.model.name + ' ' + v.name" [bodyType]="v.model.bodyType" />
+          @if (pending) {
+            <span class="absolute top-3 left-3 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-ink shadow">
+              {{ pending.kind === 'upload' ? 'Nova foto · não salva' : 'Será removida ao salvar' }}
+            </span>
+          }
           <span class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/45 text-sm font-medium text-white opacity-0 backdrop-blur-[2px] transition group-hover:opacity-100"
-                [class.opacity-100]="dragging() || ph.state === 'busy'">
-            @if (ph.state === 'busy') {
-              <span>{{ ph.label }}@if (ph.progress !== null) { {{ (ph.progress * 100).toFixed(0) }}% }</span>
-              <span class="h-1 w-40 overflow-hidden rounded-full bg-white/25">
-                <span class="block h-full bg-white transition-[width]"
-                      [class.animate-pulse]="ph.progress === null"
-                      [style.width.%]="ph.progress === null ? 100 : ph.progress * 100"></span>
-              </span>
+                [class.opacity-100]="dragging() || preparing()">
+            @if (preparing()) {
+              Preparando…
             } @else {
               <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                 <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
               </svg>
-              {{ dragging() ? 'Solte para enviar' : v.photoUrl ? 'Trocar foto' : 'Escolher ou arrastar foto' }}
+              {{ dragging() ? 'Solte para usar esta foto' : previewUrl() ? 'Trocar foto' : 'Escolher ou arrastar foto' }}
             }
           </span>
           <input #picker type="file" class="sr-only" accept="image/jpeg,image/png,image/webp"
-                 [disabled]="ph.state === 'busy'" (change)="onPick(picker)" />
+                 [disabled]="preparing() || saving()" (change)="onPick(picker)" />
         </label>
 
         <div class="flex flex-col gap-3 text-sm">
@@ -123,21 +123,24 @@
             JPG, PNG ou WebP. A foto é reduzida para até 1600 px e salva em JPEG —
             dados escondidos do arquivo (como a <strong class="font-medium text-ink">localização do GPS</strong>) são descartados.
           </p>
-          <p class="text-xs text-ink-3">Dica: perfil ou ¾ dianteiro, carro inteiro no quadro, proporção 16:10.</p>
+          <p class="text-xs text-ink-3">Só é enviada quando você clicar em “Salvar alterações”.</p>
 
-          @if (ph.state === 'error') {
-            <p class="rounded-xl bg-worst-soft px-3 py-2 text-xs" role="alert">{{ ph.message }}</p>
+          @if (photoError(); as pe) {
+            <p class="rounded-xl bg-worst-soft px-3 py-2 text-xs" role="alert">{{ pe }}</p>
           }
 
           <div class="mt-auto flex flex-wrap gap-2">
-            <button type="button" class="btn-primary h-9 px-4 text-sm" [disabled]="ph.state === 'busy'" (click)="picker.click()">
-              {{ v.photoUrl ? 'Trocar foto' : 'Escolher foto' }}
+            <button type="button" class="btn-ghost h-9 border border-line px-3 text-sm"
+                    [disabled]="preparing() || saving()" (click)="picker.click()">
+              {{ previewUrl() ? 'Trocar foto' : 'Escolher foto' }}
             </button>
-            @if (v.photoUrl) {
-              <button type="button" class="btn-ghost h-9 px-3 text-sm" [class.text-worst]="confirmRemove()"
-                      [disabled]="ph.state === 'busy'" (click)="removePhoto()" (blur)="confirmRemove.set(false)">
-                {{ confirmRemove() ? 'Confirmar remoção' : 'Remover' }}
+            @if (pending) {
+              <button type="button" class="btn-ghost h-9 px-3 text-sm" [disabled]="saving()" (click)="discardPhoto()">
+                {{ pending.kind === 'upload' ? 'Descartar nova foto' : 'Manter a foto' }}
               </button>
+            } @else if (previewUrl()) {
+              <button type="button" class="btn-ghost h-9 px-3 text-sm hover:text-worst" [disabled]="saving()"
+                      (click)="stageRemoval()">Remover</button>
             }
           </div>
         </div>
@@ -187,14 +190,18 @@
       <section class="card p-5">
         <div class="mb-1 flex items-baseline justify-between">
           <h3 class="font-semibold">Consumo</h3>
-          <span class="text-xs text-ink-3">uma linha por energia · {{ fuelLabel[version.value()!.fuel] }}</span>
+          <span class="text-xs text-ink-3">uma linha por energia · {{ fuelLabel[id.fuel] }}</span>
         </div>
-        <p class="mb-4 text-xs text-ink-3">As energias permitidas seguem o combustível salvo da versão.</p>
+        <p class="mb-4 text-xs text-ink-3">As energias permitidas seguem o combustível escolhido acima.</p>
 
         <div class="space-y-2">
           @for (c of sheet().consumption; track c.energy; let i = $index) {
+            @let allowed = allowedEnergies().includes(c.energy);
             <div class="grid grid-cols-[6.5rem_1fr_1fr_auto] items-start gap-2 sm:grid-cols-[9rem_1fr_1fr_auto]">
-              <span class="chip h-10 justify-center">{{ energyLabel[c.energy] }}</span>
+              <span class="chip h-10 justify-center" [class.!border-worst]="!allowed"
+                    [attr.title]="allowed ? null : 'Não combina com ' + fuelLabel[id.fuel]">
+                {{ energyLabel[c.energy] }}
+              </span>
               @for (k of ['city', 'highway']; track k) {
                 @let ek = err['consumption[' + i + '].' + k];
                 <label class="block">
@@ -214,6 +221,11 @@
                   <path d="M6 6l12 12M18 6 6 18" />
                 </svg>
               </button>
+              @if (!allowed) {
+                <p class="col-span-4 -mt-1 text-xs text-worst">
+                  {{ fuelLabel[id.fuel] }} não tem consumo de {{ energyLabel[c.energy] }} — remova esta linha ou troque o combustível.
+                </p>
+              }
             </div>
           } @empty {
             <p class="text-sm text-ink-3">Sem dados de consumo.</p>
@@ -232,22 +244,26 @@
       </section>
     </div>
 
-    <!-- Barra de salvar da ficha -->
+    <!-- Barra única de salvar -->
     <div class="sticky bottom-4 z-20 mt-6">
-      <div class="card flex items-center gap-3 px-4 py-3 shadow-xl">
-        <p class="flex-1 text-sm">
-          @if (sheetDirty()) {
-            <span class="text-mid">●</span> Ficha com alterações não salvas
+      <div class="card flex flex-wrap items-center gap-3 px-4 py-3 shadow-xl">
+        <p class="min-w-0 flex-1 text-sm">
+          @if (saving()) {
+            Salvando…@if (progress() !== null) { <span class="num text-ink-3"> foto {{ (progress()! * 100).toFixed(0) }}%</span> }
+          } @else if (dirtyParts().length) {
+            <span class="text-mid">●</span> Alterações não salvas: {{ dirtyParts().join(', ') }}
           } @else if (savedAt()) {
-            <span class="text-best">●</span> Salvo às {{ savedAt() }}
+            <span class="text-best">●</span> Tudo salvo às {{ savedAt() }}
           } @else {
-            <span class="text-ink-3">Ficha sem alterações</span>
+            <span class="text-ink-3">Sem alterações</span>
           }
         </p>
-        <button type="button" class="btn-ghost h-9 px-3 text-sm" [disabled]="!sheetDirty()" (click)="resetSheet()">Desfazer</button>
+        <button type="button" class="btn-ghost h-9 px-3 text-sm" [disabled]="!dirtyParts().length || saving()" (click)="discardAll()">
+          Desfazer tudo
+        </button>
         <button type="button" class="btn-primary h-9 px-4 text-sm disabled:opacity-50"
-                [disabled]="saving() !== null || !sheetDirty()" (click)="saveSheet()">
-          {{ saving() === 'sheet' ? 'Salvando…' : 'Salvar ficha' }}
+                [disabled]="saving() || preparing() || !dirtyParts().length" (click)="saveAll()">
+          Salvar alterações
         </button>
       </div>
     </div>

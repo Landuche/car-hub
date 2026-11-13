@@ -1,11 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CarArt } from '../../shared/ui/car-art';
-import { ImagePrepError, prepareImage } from '../../shared/image-prep';
 import { AdminApi, ApiProblem, VersionInput, toProblem } from '../../core/admin/admin.api';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { Energy, Fuel, Origin, VersionDetail } from '../../core/api/catalog.models';
+import { ImagePrepError, prepareImage } from '../../shared/image-prep';
 import { ENERGY_LABEL, ENUM_LABEL, FUEL_LABEL, ORIGIN_LABEL } from '../../shared/labels';
+import { CarArt } from '../../shared/ui/car-art';
 import { ENERGIES_FOR, SHEET_FORM, SheetFormState, filledIn, toFormState, toSheetInput } from './sheet-form';
 
 interface Identity {
@@ -18,6 +28,7 @@ interface Identity {
 }
 
 const BLANK: Identity = { year: '', name: '', generation: '', fuel: 'FLEX', origin: '', fipeCode: '' };
+const EMPTY_SHEET: SheetFormState = { values: {}, consumption: [] };
 
 function identityOf(v: VersionDetail | undefined): Identity {
   if (!v) return { ...BLANK };
@@ -31,10 +42,12 @@ function identityOf(v: VersionDetail | undefined): Identity {
   };
 }
 
-const EMPTY_SHEET: SheetFormState = { values: {}, consumption: [] };
+/** Foto escolhida mas ainda não salva. */
+type PendingPhoto = { kind: 'upload'; blob: Blob; previewUrl: string } | { kind: 'remove' };
 
 /**
- * Edição de uma versão: identificação (nome, ano, combustível...) e ficha.
+ * Edição de uma versão. Tudo (identificação, foto e ficha) fica pendente
+ * até "Salvar alterações" — inclusive a foto, que mostra só uma prévia.
  * Sem versionId, é o formulário de criação dentro do modelo escolhido.
  */
 @Component({
@@ -56,21 +69,45 @@ export class VersionEditor {
   protected readonly version = this.catalog.version(() => this.versionId());
   protected readonly isNew = computed(() => !this.versionId());
 
-  // Estado dos formulários: volta ao original quando a versão (re)carrega.
-  private readonly originalIdentity = computed(() => identityOf(this.version.value()));
-  private readonly originalSheet = computed(() => {
-    const v = this.version.value();
+  // "Salvo" = o que o servidor tem. Atualizado a cada salvamento, sem recarregar a versão.
+  private readonly saved = linkedSignal<VersionDetail | undefined>(() => this.version.value());
+  private readonly savedIdentity = computed(() => identityOf(this.saved()));
+  private readonly savedSheet = computed(() => {
+    const v = this.saved();
     return v ? toFormState(v.sheet) : EMPTY_SHEET;
   });
-  protected readonly identity = linkedSignal(() => this.originalIdentity());
-  protected readonly sheet = linkedSignal(() => structuredClone(this.originalSheet()));
 
-  protected readonly identityDirty = computed(
-    () => JSON.stringify(this.identity()) !== JSON.stringify(this.originalIdentity()),
-  );
-  protected readonly sheetDirty = computed(() => JSON.stringify(this.sheet()) !== JSON.stringify(this.originalSheet()));
+  // Rascunho: o que está nos campos.
+  protected readonly identity = linkedSignal(() => this.savedIdentity());
+  protected readonly sheet = linkedSignal(() => structuredClone(this.savedSheet()));
+  protected readonly pendingPhoto = linkedSignal<number | undefined, PendingPhoto | null>({
+    source: () => this.versionId(),
+    computation: () => null,
+  });
 
-  protected readonly saving = signal<'identity' | 'sheet' | null>(null);
+  protected readonly identityDirty = computed(() => JSON.stringify(this.identity()) !== JSON.stringify(this.savedIdentity()));
+  protected readonly sheetDirty = computed(() => JSON.stringify(this.sheet()) !== JSON.stringify(this.savedSheet()));
+  protected readonly dirtyParts = computed(() => {
+    const parts: string[] = [];
+    if (this.identityDirty()) parts.push('identificação');
+    if (this.pendingPhoto()) parts.push('foto');
+    if (this.sheetDirty()) parts.push('ficha');
+    return parts;
+  });
+
+  /** O que a prévia mostra: a foto pendente, ou a salva (null = ilustração). */
+  protected readonly previewUrl = computed(() => {
+    const p = this.pendingPhoto();
+    if (p?.kind === 'upload') return p.previewUrl;
+    if (p?.kind === 'remove') return null;
+    return this.saved()?.photoUrl ?? null;
+  });
+
+  protected readonly saving = signal(false);
+  protected readonly preparing = signal(false);
+  protected readonly progress = signal<number | null>(null);
+  protected readonly photoError = signal<string | null>(null);
+  protected readonly dragging = signal(false);
   protected readonly problem = signal<ApiProblem | null>(null);
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly savedAt = signal<string | null>(null);
@@ -84,18 +121,23 @@ export class VersionEditor {
   protected readonly enumLabel = ENUM_LABEL;
   protected readonly filledIn = filledIn;
 
-  /** Energias que ainda dá para adicionar (pelo combustível salvo da versão). */
+  /** Energias permitidas pelo combustível escolhido no formulário (salvo junto). */
+  protected readonly allowedEnergies = computed(() => ENERGIES_FOR[this.identity().fuel] ?? []);
   protected readonly addableEnergies = computed(() => {
-    const fuel = this.version.value()?.fuel;
-    if (!fuel) return [];
     const used = new Set(this.sheet().consumption.map((c) => c.energy));
-    return ENERGIES_FOR[fuel].filter((e) => !used.has(e));
+    return this.allowedEnergies().filter((e) => !used.has(e));
   });
 
   protected readonly unitOf = (e: Energy) => (e === 'ELECTRICITY' ? 'km/kWh' : 'km/l');
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.revokePreview());
+  }
+
+  // ---- edição ---------------------------------------------------------------
   protected setIdentity<K extends keyof Identity>(key: K, value: Identity[K]): void {
     this.identity.update((i) => ({ ...i, [key]: value }));
+    this.clearError(key);
   }
 
   protected setValue(key: string, value: string): void {
@@ -119,62 +161,18 @@ export class VersionEditor {
     this.sheet.update((s) => ({ ...s, consumption: s.consumption.filter((_, j) => j !== i) }));
   }
 
-  protected resetSheet(): void {
-    this.sheet.set(structuredClone(this.originalSheet()));
-    this.errors.set({});
-    this.problem.set(null);
-  }
-
-  async saveIdentity(): Promise<void> {
-    const i = this.identity();
-    const year = Number(i.year);
-    const input: VersionInput = {
-      year,
-      name: i.name.trim(),
-      generation: i.generation.trim() || null,
-      fuel: i.fuel,
-      origin: i.origin || null,
-      fipeCode: i.fipeCode.trim() || null,
-    };
-    const local: Record<string, string> = {};
-    if (!Number.isInteger(year) || year < 1900 || year > 2100) local['year'] = 'ano entre 1900 e 2100';
-    if (!input.name) local['name'] = 'obrigatório';
-    if (Object.keys(local).length) return this.fail(local);
-
-    await this.run('identity', async () => {
-      const id = this.versionId();
-      if (id) {
-        this.done(await this.admin.updateVersion(id, input));
-      } else {
-        this.created.emit(await this.admin.createVersion(this.modelId()!, input));
-      }
-    });
-  }
-
-  async saveSheet(): Promise<void> {
-    const { sheet, errors } = toSheetInput(this.sheet());
-    if (Object.keys(errors).length) return this.fail(errors);
-    await this.run('sheet', async () => this.done(await this.admin.replaceSheet(this.versionId()!, sheet)));
-  }
-
-  // ---- foto principal --------------------------------------------------------
-  protected readonly photo = signal<
-    { state: 'idle' } | { state: 'busy'; label: string; progress: number | null } | { state: 'error'; message: string }
-  >({ state: 'idle' });
-  protected readonly dragging = signal(false);
-  protected readonly confirmRemove = signal(false);
-
-  protected onPick(input: HTMLInputElement): void {
-    const file = input.files?.[0];
-    input.value = ''; // permite escolher o mesmo arquivo de novo
-    if (file) void this.upload(file);
+  // ---- foto (fica pendente até salvar) --------------------------------------
+  protected onPick(inputEl: HTMLInputElement): void {
+    const file = inputEl.files?.[0];
+    inputEl.value = ''; // permite escolher o mesmo arquivo de novo
+    if (file) void this.stagePhoto(file);
   }
 
   protected onDrop(ev: DragEvent): void {
     ev.preventDefault();
     this.dragging.set(false);
     const file = ev.dataTransfer?.files?.[0];
-    if (file) void this.upload(file);
+    if (file) void this.stagePhoto(file);
   }
 
   protected onDragOver(ev: DragEvent): void {
@@ -182,44 +180,104 @@ export class VersionEditor {
     this.dragging.set(true);
   }
 
-  async upload(file: File): Promise<void> {
-    const id = this.versionId();
-    if (!id || this.photo().state === 'busy') return;
-    this.confirmRemove.set(false);
+  async stagePhoto(file: File): Promise<void> {
+    this.photoError.set(null);
+    this.preparing.set(true);
     try {
-      this.photo.set({ state: 'busy', label: 'Preparando…', progress: null });
       const blob = await prepareImage(file);
-      this.photo.set({ state: 'busy', label: 'Enviando…', progress: null });
-      const v = await this.admin.uploadPhoto(id, blob, (p) =>
-        this.photo.set({ state: 'busy', label: 'Enviando…', progress: p }),
-      );
-      this.done(v);
-      this.photo.set({ state: 'idle' });
+      this.revokePreview();
+      this.pendingPhoto.set({ kind: 'upload', blob, previewUrl: URL.createObjectURL(blob) });
     } catch (e) {
-      const message = e instanceof ImagePrepError ? e.message : toProblem(e).detail;
-      this.photo.set({ state: 'error', message });
+      this.photoError.set(e instanceof ImagePrepError ? e.message : 'Não consegui abrir essa imagem.');
+    } finally {
+      this.preparing.set(false);
     }
   }
 
-  async removePhoto(): Promise<void> {
+  protected stageRemoval(): void {
+    this.revokePreview();
+    this.pendingPhoto.set(this.saved()?.photoUrl ? { kind: 'remove' } : null);
+  }
+
+  protected discardPhoto(): void {
+    this.revokePreview();
+    this.pendingPhoto.set(null);
+    this.photoError.set(null);
+  }
+
+  // ---- salvar ---------------------------------------------------------------
+  protected discardAll(): void {
+    this.identity.set(this.savedIdentity());
+    this.sheet.set(structuredClone(this.savedSheet()));
+    this.discardPhoto();
+    this.errors.set({});
+    this.problem.set(null);
+  }
+
+  /** Criação: só a identificação (a ficha e a foto vêm depois, já na edição). */
+  async create(): Promise<void> {
+    const input = this.identityInput();
+    if (!input) return;
+    await this.guard(async () => this.created.emit(await this.admin.createVersion(this.modelId()!, input)));
+  }
+
+  /**
+   * Edição: identificação + ficha vão juntas (uma transação, o combustível
+   * valida o consumo); a foto vai em seguida. Se a foto falhar, o resto já
+   * ficou salvo e ela continua pendente.
+   */
+  async saveAll(): Promise<void> {
     const id = this.versionId();
-    if (!id) return;
-    if (!this.confirmRemove()) {
-      this.confirmRemove.set(true);
-      return;
-    }
-    this.confirmRemove.set(false);
-    this.photo.set({ state: 'busy', label: 'Removendo…', progress: null });
-    try {
-      this.done(await this.admin.removePhoto(id));
-      this.photo.set({ state: 'idle' });
-    } catch (e) {
-      this.photo.set({ state: 'error', message: toProblem(e).detail });
-    }
+    if (!id || this.saving()) return;
+    const version = this.identityInput();
+    const { sheet, errors } = toSheetInput(this.sheet());
+    if (!version || Object.keys(errors).length) return this.fail({ ...this.errors(), ...errors });
+
+    await this.guard(async () => {
+      let latest: VersionDetail | undefined;
+      if (this.identityDirty() || this.sheetDirty()) {
+        latest = await this.admin.saveFull(id, version, sheet);
+        this.saved.set(latest);
+      }
+      const photo = this.pendingPhoto();
+      if (photo) {
+        this.progress.set(null);
+        latest =
+          photo.kind === 'upload'
+            ? await this.admin.uploadPhoto(id, photo.blob, (p) => this.progress.set(p))
+            : await this.admin.removePhoto(id);
+        this.saved.update((v) => (v ? { ...v, photoUrl: latest!.photoUrl } : latest));
+        this.discardPhoto();
+      }
+      if (latest) {
+        this.savedAt.set(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+        this.changed.emit(latest);
+      }
+    });
   }
 
-  private async run(what: 'identity' | 'sheet', action: () => Promise<void>): Promise<void> {
-    this.saving.set(what);
+  private identityInput(): VersionInput | null {
+    const i = this.identity();
+    const year = Number(i.year);
+    const local: Record<string, string> = {};
+    if (!Number.isInteger(year) || year < 1900 || year > 2100) local['year'] = 'ano entre 1900 e 2100';
+    if (!i.name.trim()) local['name'] = 'obrigatório';
+    if (Object.keys(local).length) {
+      this.fail(local);
+      return null;
+    }
+    return {
+      year,
+      name: i.name.trim(),
+      generation: i.generation.trim() || null,
+      fuel: i.fuel,
+      origin: i.origin || null,
+      fipeCode: i.fipeCode.trim() || null,
+    };
+  }
+
+  private async guard(action: () => Promise<void>): Promise<void> {
+    this.saving.set(true);
     this.problem.set(null);
     this.errors.set({});
     try {
@@ -227,17 +285,11 @@ export class VersionEditor {
     } catch (e) {
       const p = toProblem(e);
       this.problem.set(p);
-      this.errors.set(p.fields);
+      this.errors.set(normalizeFields(p.fields));
     } finally {
-      this.saving.set(null);
+      this.saving.set(false);
+      this.progress.set(null);
     }
-  }
-
-  /** Resposta do servidor vira o novo "original" (os formulários se realinham). */
-  private done(v: VersionDetail): void {
-    this.version.value.set(v);
-    this.savedAt.set(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
-    this.changed.emit(v);
   }
 
   private fail(errors: Record<string, string>): void {
@@ -250,4 +302,16 @@ export class VersionEditor {
       this.errors.update(({ [key]: _, ...rest }) => rest);
     }
   }
+
+  private revokePreview(): void {
+    const p = this.pendingPhoto();
+    if (p?.kind === 'upload') URL.revokeObjectURL(p.previewUrl);
+  }
+}
+
+/** "version.name" → "name"; "sheet.engine.powerCv" → "engine.powerCv" (chaves dos campos da tela). */
+export function normalizeFields(fields: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(fields)) out[k.replace(/^(version|sheet)\./, '')] = v;
+  return out;
 }

@@ -5,6 +5,7 @@ import { AdminApi, ApiProblem, toProblem } from '../../core/admin/admin.api';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { BodyType, VersionDetail } from '../../core/api/catalog.models';
 import { BODY_LABEL } from '../../shared/labels';
+import { ImportPanel } from './import-panel';
 import { VersionEditor } from './version-editor';
 
 const optionalNumber = (v: unknown) => (v === undefined || v === null || v === '' ? undefined : numberAttribute(v));
@@ -15,7 +16,7 @@ const optionalNumber = (v: unknown) => (v === undefined || v === null || v === '
  */
 @Component({
   selector: 'app-admin-page',
-  imports: [VersionEditor],
+  imports: [VersionEditor, ImportPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-page.html',
 })
@@ -24,6 +25,8 @@ export class AdminPage {
   readonly model = input(undefined, { transform: optionalNumber });
   readonly v = input(undefined, { transform: optionalNumber });
   readonly nova = input<string>();
+  /** ?aba=importar */
+  readonly aba = input<string>();
 
   protected readonly auth = inject(AdminAuth);
   private readonly admin = inject(AdminApi);
@@ -83,6 +86,12 @@ export class AdminPage {
   protected onVersionCreated(v: VersionDetail): void {
     this.versions.reload();
     this.go({ v: v.id, nova: null });
+  }
+
+  protected onImported(): void {
+    this.brands.reload();
+    this.models.reload();
+    this.versions.reload();
   }
 
   protected onVersionChanged(): void {

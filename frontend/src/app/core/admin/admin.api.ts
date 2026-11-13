@@ -21,6 +21,17 @@ export interface SheetInput {
   consumption: Omit<Consumption, 'unit'>[];
 }
 
+export type ImportStatus = 'CREATED' | 'UPDATED' | 'ERROR';
+
+export interface ImportReport {
+  dryRun: boolean;
+  total: number;
+  created: number;
+  updated: number;
+  failed: number;
+  items: { index: number; label: string; status: ImportStatus; errors: string[] }[];
+}
+
 /** Erro do backend já mastigado para a tela. */
 export interface ApiProblem {
   title: string;
@@ -78,6 +89,18 @@ export class AdminApi {
 
   removePhoto(id: number) {
     return firstValueFrom(this.http.delete<VersionDetail>(`/api/admin/versions/${id}/photo`));
+  }
+
+  /** Importação em lote; com dryRun nada é gravado. */
+  importVersions(versions: Record<string, unknown>[], dryRun: boolean) {
+    return firstValueFrom(
+      this.http.post<ImportReport>('/api/admin/import', { versions }, { params: { dryRun: String(dryRun) } }),
+    );
+  }
+
+  /** Identificação + ficha numa transação (o que a tela de edição usa). */
+  saveFull(id: number, version: VersionInput, sheet: SheetInput) {
+    return firstValueFrom(this.http.put<VersionDetail>(`/api/admin/versions/${id}/full`, { version, sheet }));
   }
 
   replaceSheet(id: number, sheet: SheetInput) {

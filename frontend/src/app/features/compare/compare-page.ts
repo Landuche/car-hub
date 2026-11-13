@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { CatalogApi } from '../../core/api/catalog.api';
@@ -29,7 +40,6 @@ const MARK_LABEL: Record<Mark, string> = { BEST: 'melhor', MID: 'intermediário'
   imports: [RouterLink, CarArt, VersionPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './compare-page.html',
-  host: { '(window:scroll)': 'onScroll()' },
 })
 export class ComparePage implements OnInit {
   /** Query param ?v= (withComponentInputBinding). */
@@ -44,8 +54,9 @@ export class ComparePage implements OnInit {
   protected readonly comparison = this.api.compare(this.ids);
   protected readonly onlyDiff = signal(false);
   protected readonly copied = signal(false);
-  /** Ao rolar, o cabeçalho dos carros perde a imagem para não ocupar meia tela. */
-  protected readonly compact = signal(false);
+  /** A barra fixa com os nomes aparece quando os cards com foto saem da tela. */
+  protected readonly showBar = signal(false);
+  private readonly cards = viewChild<ElementRef<HTMLElement>>('cards');
   protected readonly max = MAX_COMPARE;
 
   protected readonly versions = computed(() => this.comparison.value()?.versions ?? []);
@@ -57,20 +68,29 @@ export class ComparePage implements OnInit {
 
   /** Coluna de rótulos + uma por carro + o espaço de "adicionar". */
   protected readonly columns = computed(() => {
-    const n = this.versions().length + (this.versions().length < MAX_COMPARE ? 1 : 0);
-    return `var(--label-col) repeat(${n}, minmax(11.5rem, 1fr))`;
+    return `var(--label-col) repeat(${Math.max(1, this.versions().length)}, minmax(11.5rem, 1fr))`;
   });
 
   /** Largura mínima: abaixo disso a tabela rola na horizontal (celular). */
   protected readonly minWidth = computed(() => {
-    const n = this.versions().length + (this.versions().length < MAX_COMPARE ? 1 : 0);
-    return `calc(var(--label-col) + ${n} * 12.25rem)`;
+    return `calc(var(--label-col) + ${Math.max(1, this.versions().length)} * 12.25rem)`;
   });
 
   protected readonly markLabel = MARK_LABEL;
   protected readonly money = money;
 
   constructor() {
+    // Observa os cards: fora da tela (abaixo do header de 64px) → mostra a barra.
+    effect((onCleanup) => {
+      const el = this.cards()?.nativeElement;
+      if (!el || typeof IntersectionObserver === 'undefined') return;
+      const io = new IntersectionObserver(([entry]) => this.showBar.set(!entry.isIntersecting), {
+        rootMargin: '-64px 0px 0px 0px',
+      });
+      io.observe(el);
+      onCleanup(() => io.disconnect());
+    });
+
     // Mantém a bandeja do comparativo alinhada com o que está na tela.
     effect(() => {
       const c = this.comparison.value();
@@ -109,10 +129,6 @@ export class ComparePage implements OnInit {
     } catch {
       /* sem permissão de clipboard: o link continua na barra de endereço */
     }
-  }
-
-  protected onScroll(): void {
-    this.compact.set(window.scrollY > 240);
   }
 
   protected syncScroll(head: HTMLElement, body: HTMLElement): void {
