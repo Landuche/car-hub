@@ -1,0 +1,42 @@
+{
+  "versions": [
+    {
+      "brand": "Marca Exemplo",
+      "brandCountry": "BR",
+      "model": "Modelo Exemplo",
+      "bodyType": "HATCH",
+      "year": 2020,
+      "name": "1.0 Flex Manual",
+      "generation": "1ª geração",
+      "fuel": "FLEX",
+      "origin": "NATIONAL",
+      "fipeCode": null,
+      "sheet": {
+        "performance": { "topSpeedKmh": 160, "accel0To100S": 13.5 },
+        "engine": {
+          "position": "FRONT", "layout": "TRANSVERSE", "cylinders": 3, "cylinderArrangement": "INLINE",
+          "displacementCc": 999, "valvesPerCylinder": 4, "valvetrain": "DOHC", "aspiration": "NATURAL",
+          "powerCv": 75, "powerRpm": 6250, "torqueKgfm": 10.2, "torqueRpm": 3500
+        },
+        "drive": { "transmission": "MANUAL", "gears": 5, "drivetrain": "FWD" },
+        "chassis": { "steering": "ELECTRIC", "tiresFront": "185/65 R15", "tiresRear": "185/65 R15" },
+        "dimensions": { "lengthMm": 3900, "widthMm": 1700, "heightMm": 1500, "wheelbaseMm": 2500, "weightKg": 1000, "trunkL": 280, "fuelTankL": 47, "seats": 5, "doors": 4 },
+        "consumption": [
+          { "energy": "GASOLINE", "city": 13.0, "highway": 15.0 },
+          { "energy": "ETHANOL", "city": 9.0, "highway": 10.5 }
+        ]
+      }
+    },
+    {
+      "brand": "Marca Exemplo",
+      "model": "Modelo Exemplo",
+      "year": 2020,
+      "name": "1.0 Turbo Automático",
+      "fuel": "FLEX",
+      "sheet": {
+        "engine": { "cylinders": 3, "displacementCc": 999, "aspiration": "TURBO", "powerCv": 116, "powerRpm": 5500, "torqueKgfm": 16.8, "torqueRpm": 2000 },
+        "drive": { "transmission": "AUTOMATIC", "gears": 6 }
+      }
+    }
+  ]
+}

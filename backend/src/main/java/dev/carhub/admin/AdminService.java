@@ -1,6 +1,7 @@
 package dev.carhub.admin;
 
 import dev.carhub.admin.AdminDtos.BrandInput;
+import dev.carhub.admin.AdminDtos.FullInput;
 import dev.carhub.admin.AdminDtos.ModelInput;
 import dev.carhub.admin.AdminDtos.SheetInput;
 import dev.carhub.admin.AdminDtos.VersionInput;
@@ -126,10 +127,25 @@ public class AdminService {
 
     public VersionDetail replaceSheet(Long id, SheetInput in) {
         Version v = version(id);
+        applySheet(v, in, v.getFuel());
+        sheets.flush();
+        return catalog.detail(id);
+    }
+
+    /** Salva identificação e ficha juntas: o consumo é validado contra o combustível novo. */
+    public VersionDetail saveFull(Long id, FullInput in) {
+        Version v = version(id);
+        applySheet(v, in.sheet(), in.version().fuel());
+        apply(v, in.version(), uniqueSlug(v.getModel().getId(), in.version(), id));
+        versions.flush();
+        return catalog.detail(id);
+    }
+
+    private void applySheet(Version v, SheetInput in, Fuel fuel) {
         List<ConsumptionFigure> consumption = in.consumption() == null ? List.of()
                 : in.consumption().stream().filter(Objects::nonNull).toList();
-        checkEnergies(v.getFuel(), consumption);
-        TechnicalSheet sheet = sheets.findById(id).orElseGet(() -> sheets.save(TechnicalSheet.emptyFor(v)));
+        checkEnergies(fuel, consumption);
+        TechnicalSheet sheet = sheets.findById(v.getId()).orElseGet(() -> sheets.save(TechnicalSheet.emptyFor(v)));
         sheet.replace(
                 or(in.performance(), Performance.EMPTY),
                 or(in.engine(), Engine.EMPTY),
@@ -137,8 +153,6 @@ public class AdminService {
                 or(in.chassis(), Chassis.EMPTY),
                 or(in.dimensions(), Dimensions.EMPTY),
                 consumption);
-        sheets.flush();
-        return catalog.detail(id);
     }
 
     /**

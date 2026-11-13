@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "carhub/importacao.schema.json",
+  "title": "CarHub — importação de versões",
+  "description": "Formato aceito por POST /api/admin/import e pela aba Importar do /admin. Campo ausente ou null = sem dado (em versão existente, mantém o valor atual). Unidades fixas: veja docs/importacao.md.",
+  "type": "object",
+  "required": ["versions"],
+  "additionalProperties": false,
+  "properties": {
+    "versions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/version" }
+    }
+  },
+  "$defs": {
+    "version": {
+      "type": "object",
+      "required": ["brand", "model", "year", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "brand": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Marca, ex.: Honda" },
+        "brandCountry": { "type": ["string", "null"], "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alfa-2 da marca, ex.: JP" },
+        "model": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Modelo, ex.: Civic" },
+        "bodyType": { "enum": ["SEDAN", "HATCH", "SUV", "WAGON", "COUPE", "CONVERTIBLE", "PICKUP", null], "description": "Obrigatório em pelo menos uma linha de um modelo novo" },
+        "year": { "type": "integer", "minimum": 1900, "maximum": 2100, "description": "Ano-modelo" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Nome da versão, ex.: LXS 1.8 AT" },
+        "generation": { "type": ["string", "null"], "maxLength": 40 },
+        "fuel": { "enum": ["GASOLINE", "ETHANOL", "FLEX", "DIESEL", "HYBRID", "PLUG_IN_HYBRID", "ELECTRIC", null], "description": "Obrigatório em versão nova" },
+        "origin": { "enum": ["NATIONAL", "IMPORTED", null] },
+        "fipeCode": { "type": ["string", "null"], "pattern": "^[0-9]{6}-[0-9]$" },
+        "sheet": { "$ref": "#/$defs/sheet" }
+      }
+    },
+    "sheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "performance": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "topSpeedKmh": { "type": ["integer", "null"], "minimum": 1, "maximum": 600, "description": "km/h" },
+            "accel0To100S": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 99.9, "description": "segundos, 1 casa" }
+          }
+        },
+        "engine": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "position": { "enum": ["FRONT", "MID", "REAR", null] },
+            "layout": { "enum": ["LONGITUDINAL", "TRANSVERSE", null] },
+            "code": { "type": ["string", "null"], "maxLength": 40 },
+            "cylinders": { "type": ["integer", "null"], "minimum": 1, "maximum": 16 },
+            "cylinderArrangement": { "enum": ["INLINE", "V", "BOXER", null] },
+            "displacementCc": { "type": ["integer", "null"], "minimum": 1, "maximum": 20000, "description": "cm³" },
+            "boreMm": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 999.99 },
+            "strokeMm": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 999.99 },
+            "compressionRatio": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 99.9, "description": "10.2 para 10,2:1" },
+            "valvesPerCylinder": { "type": ["integer", "null"], "minimum": 1, "maximum": 6 },
+            "valvetrain": { "enum": ["SOHC", "DOHC", null] },
+            "camDrive": { "enum": ["BELT", "CHAIN", "GEAR", null] },
+            "aspiration": { "enum": ["NATURAL", "TURBO", "SUPERCHARGER", null] },
+            "fuelSystem": { "type": ["string", "null"], "maxLength": 80 },
+            "powerCv": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 9999.9, "description": "cv (não kW, não hp)" },
+            "powerRpm": { "type": ["integer", "null"], "minimum": 1, "maximum": 25000 },
+            "torqueKgfm": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 999.99, "description": "kgfm (Nm ÷ 9,80665)" },
+            "torqueRpm": { "type": ["integer", "null"], "minimum": 1, "maximum": 25000 },
+            "maxRpm": { "type": ["integer", "null"], "minimum": 1, "maximum": 25000 }
+          }
+        },
+        "drive": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "transmission": { "enum": ["MANUAL", "AUTOMATIC", "CVT", "AUTOMATED", null] },
+            "gears": { "type": ["integer", "null"], "minimum": 1, "maximum": 12 },
+            "drivetrain": { "enum": ["FWD", "RWD", "AWD", null] }
+          }
+        },
+        "chassis": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "suspensionFront": { "type": ["string", "null"], "maxLength": 120 },
+            "suspensionRear": { "type": ["string", "null"], "maxLength": 120 },
+            "brakesFront": { "type": ["string", "null"], "maxLength": 80 },
+            "brakesRear": { "type": ["string", "null"], "maxLength": 80 },
+            "steering": { "enum": ["MECHANICAL", "HYDRAULIC", "ELECTRIC", null] },
+            "tiresFront": { "type": ["string", "null"], "maxLength": 20, "description": "formato 205/55 R16" },
+            "tiresRear": { "type": ["string", "null"], "maxLength": 20 }
+          }
+        },
+        "dimensions": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "lengthMm": { "type": ["integer", "null"], "minimum": 1 },
+            "widthMm": { "type": ["integer", "null"], "minimum": 1 },
+            "heightMm": { "type": ["integer", "null"], "minimum": 1 },
+            "wheelbaseMm": { "type": ["integer", "null"], "minimum": 1 },
+            "frontTrackMm": { "type": ["integer", "null"], "minimum": 1 },
+            "rearTrackMm": { "type": ["integer", "null"], "minimum": 1 },
+            "weightKg": { "type": ["integer", "null"], "minimum": 1, "description": "peso em ordem de marcha" },
+            "trunkL": { "type": ["integer", "null"], "minimum": 0 },
+            "fuelTankL": { "type": ["integer", "null"], "minimum": 1 },
+            "payloadKg": { "type": ["integer", "null"], "minimum": 1 },
+            "seats": { "type": ["integer", "null"], "minimum": 1, "maximum": 12 },
+            "doors": { "type": ["integer", "null"], "minimum": 0, "maximum": 6 }
+          }
+        },
+        "consumption": {
+          "type": ["array", "null"],
+          "description": "Uma linha por energia. Quando enviado, substitui o consumo inteiro da versão.",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["energy"],
+            "properties": {
+              "energy": { "enum": ["GASOLINE", "ETHANOL", "DIESEL", "ELECTRICITY"] },
+              "city": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 999.9, "description": "km/l (km/kWh para ELECTRICITY)" },
+              "highway": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 999.9 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

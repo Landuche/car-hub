@@ -176,6 +176,23 @@ class AdminApiIT {
         assertThat(mvc.get().uri("/media/versions/nao-existe.jpg")).hasStatus(HttpStatus.NOT_FOUND);
     }
 
+    @Test
+    void fullSaveValidatesConsumptionAgainstTheNewFuel() throws Exception {
+        long civic = idOfSeeded("civic");
+        // flex -> elétrico trocando o consumo junto: válido só se salvo numa tacada
+        assertThat(send("PUT", "/api/admin/versions/" + civic + "/full", """
+                {"version": {"year": 2010, "name": "LXS 1.8 AT", "fuel": "ELECTRIC"},
+                 "sheet": {"consumption": [{"energy": "ELECTRICITY", "city": 6.5}]}}"""))
+                .hasStatusOk().bodyJson()
+                .hasPathSatisfying("$.fuel", p -> p.assertThat().isEqualTo("ELECTRIC"))
+                .hasPathSatisfying("$.sheet.consumption[0].unit", p -> p.assertThat().isEqualTo("km/kWh"));
+
+        assertThat(send("PUT", "/api/admin/versions/" + civic + "/full", """
+                {"version": {"year": 2010, "name": "", "fuel": "FLEX"}, "sheet": {"engine": {"powerCv": -1}}}"""))
+                .hasStatus(HttpStatus.BAD_REQUEST).bodyJson()
+                .extractingPath("$.errors[*].field").asArray().containsExactlyInAnyOrder("version.name", "sheet.engine.powerCv");
+    }
+
     private long idOfSeeded(String q) throws Exception {
         var r = mvc.get().uri("/api/versions?q={q}", q).exchange();
         return ((Number) JsonPath.read(r.getResponse().getContentAsString(StandardCharsets.UTF_8), "$.content[0].id")).longValue();

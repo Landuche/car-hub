@@ -56,4 +56,8 @@ final class AdminDtos {
             @Valid List<ConsumptionFigure> consumption
     ) {
     }
+
+    /** Identificação + ficha numa tacada só (o combustível valida o consumo junto). */
+    record FullInput(@Valid @NotNull VersionInput version, @Valid @NotNull SheetInput sheet) {
+    }
 }

@@ -1,6 +1,7 @@
 package dev.carhub.admin;
 
 import dev.carhub.admin.AdminDtos.BrandInput;
+import dev.carhub.admin.AdminDtos.FullInput;
 import dev.carhub.admin.AdminDtos.ModelInput;
 import dev.carhub.admin.AdminDtos.SheetInput;
 import dev.carhub.admin.AdminDtos.VersionInput;
@@ -30,9 +31,21 @@ import java.io.IOException;
 public class AdminController {
 
     private final AdminService service;
+    private final ImportService importer;
 
-    public AdminController(AdminService service) {
+    public AdminController(AdminService service, ImportService importer) {
         this.service = service;
+        this.importer = importer;
+    }
+
+    /**
+     * Importação em lote (JSON, até 500 versões). Com dryRun=true valida tudo
+     * e devolve o relatório sem gravar nada.
+     */
+    @PostMapping("/import")
+    public ImportService.ImportReport importVersions(@RequestBody ImportService.ImportRequest request,
+                                                     @RequestParam(defaultValue = "false") boolean dryRun) {
+        return importer.run(request, dryRun);
     }
 
     /** Só confirma que o token vale (tela de entrada do admin). */
@@ -73,6 +86,12 @@ public class AdminController {
     @DeleteMapping("/versions/{id}/photo")
     public VersionDetail removePhoto(@PathVariable Long id) {
         return service.removePhoto(id);
+    }
+
+    /** O que a tela de edição usa: identificação + ficha numa transação. */
+    @PutMapping("/versions/{id}/full")
+    public VersionDetail saveFull(@PathVariable Long id, @Valid @RequestBody FullInput in) {
+        return service.saveFull(id, in);
     }
 
     @PutMapping("/versions/{id}/sheet")
