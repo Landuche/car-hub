@@ -1,3 +1,4 @@
+import { ok } from '../../shared/resource';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -68,14 +69,14 @@ export class ComparePage implements OnInit {
   private readonly cards = viewChild<ElementRef<HTMLElement>>('cards');
   protected readonly max = MAX_COMPARE;
 
-  protected readonly versions = computed(() => this.comparison.value()?.versions ?? []);
+  protected readonly versions = computed(() => ok(this.comparison)?.versions ?? []);
 
   /** Histórico FIPE de quem tem código; o gráfico só aparece com 2+ meses em alguma versão. */
   private readonly histories = this.api.fipeHistories(() =>
     this.versions().filter((v) => v.fipeCode).map((v) => v.id),
   );
   protected readonly fipeSeries = computed<FipeSeries[]>(() => {
-    const byId = new Map((this.histories.value() ?? []).filter((h) => !!h).map((h) => [h!.versionId, h!]));
+    const byId = new Map((ok(this.histories) ?? []).filter((h) => !!h).map((h) => [h!.versionId, h!]));
     // Cor pela posição da coluna, para casar com a legenda.
     return this.versions()
       .map((v, i) => ({ v, colorVar: `--series-${i + 1}`, h: byId.get(v.id) }))
@@ -85,7 +86,7 @@ export class ComparePage implements OnInit {
   protected readonly showFipeChart = computed(() => this.fipeSeries().some((s) => s.points.length > 1));
 
   protected readonly sections = computed(() => {
-    const c = this.comparison.value();
+    const c = ok(this.comparison);
     return c ? fillComparison(c.versions, c.marks, this.onlyDiff()) : [];
   });
 
@@ -131,7 +132,7 @@ export class ComparePage implements OnInit {
 
     // Mantém a bandeja do comparativo alinhada com o que está na tela.
     effect(() => {
-      const c = this.comparison.value();
+      const c = ok(this.comparison);
       if (!c) return;
       this.store.replace(c.versions.map((v) => ({ id: v.id, label: versionLabel(v) })));
       this.title.setTitle(`${c.versions.map(versionLabel).join(' × ')} — Comparativo CarHub`);

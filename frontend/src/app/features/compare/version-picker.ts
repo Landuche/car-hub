@@ -1,3 +1,4 @@
+import { ok } from '../../shared/resource';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { VersionSummary } from '../../core/api/catalog.models';
@@ -54,7 +55,7 @@ export class VersionPicker {
   });
 
   protected readonly options = computed(() =>
-    (this.results.value()?.content ?? []).filter((s) => !this.exclude().includes(s.id)),
+    (ok(this.results)?.content ?? []).filter((s) => !this.exclude().includes(s.id)),
   );
 
   protected readonly open = computed(

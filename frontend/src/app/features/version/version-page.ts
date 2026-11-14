@@ -1,3 +1,4 @@
+import { ok } from '../../shared/resource';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, numberAttribute } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
@@ -8,6 +9,7 @@ import { money, monthLabel, num, pct } from '../../shared/format';
 import { FipeChart } from '../../shared/ui/fipe-chart';
 import { CountUp } from '../../shared/ui/count-up';
 import { StandingRow } from '../../shared/ui/standing-row';
+import { ReviewsSection } from './reviews-section';
 import { StandingMetric } from '../../core/api/catalog.models';
 import { fillSheet } from '../catalog/sheet-schema';
 import { METRIC_ROWS, EFFICIENCY_ROWS } from '../catalog/compare-schema';
@@ -16,7 +18,7 @@ import { CompareStore, versionLabel } from '../../core/compare.store';
 /** Ficha da versão: cabeçalho, números-chave e seções recolhíveis. */
 @Component({
   selector: 'app-version-page',
-  imports: [RouterLink, CarArt, FipeChart, StandingRow, CountUp],
+  imports: [RouterLink, CarArt, FipeChart, StandingRow, CountUp, ReviewsSection],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './version-page.html',
 })
@@ -34,7 +36,7 @@ export class VersionPage {
 
   /** Etiquetas do hero: ano, geração, carroceria, combustível, origem. */
   protected readonly tags = computed(() => {
-    const v = this.version.value();
+    const v = ok(this.version);
     if (!v) return [];
     return [String(v.year), v.generation, BODY_LABEL[v.model.bodyType], FUEL_LABEL[v.fuel], v.origin ? ORIGIN_LABEL[v.origin] : null]
       .filter((t): t is string => !!t);
@@ -42,8 +44,8 @@ export class VersionPage {
 
   // ---- outras versões do mesmo modelo ----------------------------------------
   /** Todas as versões ativas do modelo (ano mais novo primeiro). */
-  private readonly modelVersions = this.api.modelVersions(() => this.version.value()?.model.id);
-  protected readonly siblings = computed(() => this.modelVersions.value() ?? []);
+  private readonly modelVersions = this.api.modelVersions(() => ok(this.version)?.model.id);
+  protected readonly siblings = computed(() => ok(this.modelVersions) ?? []);
 
   /** Anos do modelo, do mais novo ao mais antigo. */
   protected readonly years = computed(() =>
@@ -52,14 +54,14 @@ export class VersionPage {
 
   /** Versões do mesmo ano desta. */
   protected readonly sameYear = computed(() => {
-    const y = this.version.value()?.year;
+    const y = ok(this.version)?.year;
     return this.siblings().filter((s) => s.year === y);
   });
 
   /** Troca o ano mantendo o nome da versão quando ela existe nesse ano (GTS 2024 → GTS 2023). */
   protected pickYear(raw: string): void {
     const year = +raw;
-    const current = this.version.value();
+    const current = ok(this.version);
     const inYear = this.siblings().filter((s) => s.year === year);
     const same = inYear.find((s) => s.name.toLowerCase() === current?.name.toLowerCase());
     const target = same ?? inYear[0];
@@ -87,14 +89,17 @@ export class VersionPage {
   };
 
   /** Histórico só quando há código FIPE (sem código não há o que buscar). */
-  protected readonly fipe = this.api.fipeHistory(() => (this.version.value()?.fipeCode ? this.id() : undefined));
+  protected readonly fipe = this.api.fipeHistory(() => (ok(this.version)?.fipeCode ? this.id() : undefined));
+  /** Sem lançar quando o recurso falha (ver shared/resource). */
+  protected readonly fipeData = computed(() => ok(this.fipe));
+  protected readonly standingData = computed(() => ok(this.standing));
   protected readonly fipeSeries = computed(() => {
-    const h = this.fipe.value();
+    const h = ok(this.fipe);
     return h?.points.length ? [{ label: 'Preço FIPE', points: h.points }] : [];
   });
 
   protected readonly sections = computed(() => {
-    const v = this.version.value();
+    const v = ok(this.version);
     return v ? fillSheet(v.sheet) : [];
   });
 
@@ -102,7 +107,7 @@ export class VersionPage {
 
   /** Números de destaque no topo da ficha. */
   protected readonly highlights = computed(() => {
-    const s = this.version.value()?.sheet;
+    const s = ok(this.version)?.sheet;
     if (!s) return [];
     // Número cru + casas decimais "naturais" (10 → 0, 10,9 → 1), para a contagem animada.
     const val = (v: unknown) =>
@@ -119,7 +124,7 @@ export class VersionPage {
 
   /** Métricas calculadas e autonomia que dá para mostrar (só as preenchidas). */
   protected readonly derived = computed(() => {
-    const v = this.version.value();
+    const v = ok(this.version);
     if (!v) return [];
     return [...METRIC_ROWS, ...EFFICIENCY_ROWS.filter((r) => r.key.startsWith('range.'))]
       .map((row) => ({ row, cell: row.value(v) }))
@@ -127,7 +132,7 @@ export class VersionPage {
   });
 
   protected toggleCompare(): void {
-    const v = this.version.value();
+    const v = ok(this.version);
     if (v) this.compare.toggle({ id: v.id, label: versionLabel(v) });
   }
 
@@ -141,7 +146,7 @@ export class VersionPage {
 
   constructor() {
     effect(() => {
-      const v = this.version.value();
+      const v = ok(this.version);
       if (v) this.title.setTitle(`${v.brand.name} ${v.model.name} ${v.name} ${v.year} — CarHub`);
     });
   }

@@ -69,7 +69,7 @@
           <dd class="mt-0.5 text-xs text-ink-3">
             @if (v.fipeMonth) {
               {{ monthLabel(v.fipeMonth, true) }}
-              @if (fipe.value()?.change12mPct; as c) {
+              @if (fipeData()?.change12mPct; as c) {
                 · <span [class.text-worst]="c < 0" [class.text-best]="c > 0">{{ pct(c) }} em 12 meses</span>
               }
             } @else {
@@ -81,10 +81,12 @@
           <dt class="text-xs text-ink-3">Nota dos donos</dt>
           @if (v.ratingAverage !== null) {
             <dd class="num mt-1 text-2xl font-semibold">{{ num(v.ratingAverage, 1) }}<span class="text-base text-ink-3">/10</span></dd>
-            <dd class="mt-0.5 text-xs text-ink-3">{{ v.ratingCount }} avaliações</dd>
+            <dd class="mt-0.5 text-xs text-ink-3">
+              <a href="#donos" class="hover:text-accent">{{ v.ratingCount }} {{ v.ratingCount === 1 ? 'avaliação' : 'avaliações' }}</a>
+            </dd>
           } @else {
             <dd class="mt-1 text-2xl font-semibold text-ink-3">—</dd>
-            <dd class="mt-0.5 text-xs text-ink-3">Ainda sem avaliações</dd>
+            <dd class="mt-0.5 text-xs text-ink-3"><a href="#donos" class="hover:text-accent">Seja o primeiro a avaliar</a></dd>
           }
         </div>
       </dl>
@@ -126,7 +128,7 @@
 
   <div class="mt-16 space-y-16">
       <!-- Onde ele fica -->
-      @if (standing.value()?.metrics?.length) {
+      @if (standingData()?.metrics?.length) {
         <section aria-labelledby="standing-title">
           <p class="kicker">01 — No catálogo</p>
           <h2 id="standing-title" class="display mt-2 text-3xl sm:text-4xl">Onde ele fica</h2>
@@ -134,7 +136,7 @@
             Cada ponto é um carro do CarHub. A régua vai do pior (esquerda) ao melhor (direita).
           </p>
           <div class="mt-6 grid gap-x-12 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-            @for (m of standing.value()!.metrics; track m.key) {
+            @for (m of standingData()!.metrics; track m.key) {
               <app-standing-row [metric]="m" [label]="standingLabel[m.key].label" [unit]="standingLabel[m.key].unit" />
             }
           </div>
@@ -142,7 +144,7 @@
       }
 
       <!-- Preço FIPE -->
-      @if (fipe.value(); as h) {
+      @if (fipeData(); as h) {
         @if (h.points.length) {
           <section aria-labelledby="fipe-title">
             <p class="kicker">02 — Mercado</p>
@@ -177,10 +179,17 @@
         }
       }
 
+      <!-- Opinião dos donos -->
+      <section id="donos" class="scroll-mt-24" aria-labelledby="owners-title">
+        <p class="kicker">03 — Quem dirige</p>
+        <h2 id="owners-title" class="display mt-2 mb-6 text-3xl sm:text-4xl">Opinião dos donos</h2>
+        <app-reviews-section [versionId]="v.id" (changed)="version.reload()" />
+      </section>
+
       <!-- Números calculados -->
       @if (derived().length) {
         <section aria-labelledby="derived-title">
-          <p class="kicker">03 — Contas feitas</p>
+          <p class="kicker">04 — Contas feitas</p>
           <h2 id="derived-title" class="display mt-2 text-3xl sm:text-4xl">Números calculados</h2>
           <dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             @for (d of derived(); track d.row.key) {
@@ -200,7 +209,7 @@
 
       <!-- Ficha técnica -->
       <section aria-labelledby="sheet-title">
-        <p class="kicker">04 — Tudo</p>
+        <p class="kicker">05 — Tudo</p>
         <div class="mt-2 flex items-end justify-between gap-4">
           <h2 id="sheet-title" class="display text-3xl sm:text-4xl">Ficha técnica</h2>
           <p class="num text-xs text-ink-3">{{ filledCount() }} campos</p>

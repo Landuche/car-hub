@@ -1,3 +1,4 @@
+import { ok } from '../../shared/resource';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -87,7 +88,7 @@ export class SearchPage {
 
   /** Tudo o que já foi carregado para o filtro atual, sem repetir. */
   protected readonly items = linkedSignal<{ key: string; page: Page<VersionSummary> | undefined }, VersionSummary[]>({
-    source: () => ({ key: this.filterKey(), page: this.results.value() }),
+    source: () => ({ key: this.filterKey(), page: ok(this.results) }),
     computation: ({ key, page }, prev) => {
       if (!page) {
         if (prev === undefined) return this.restored?.key === key ? this.restored.items : [];
@@ -103,11 +104,11 @@ export class SearchPage {
   /** Totais da última resposta (ou da memória). */
   // Guardam o último valor conhecido: enquanto uma página carrega (ou ao sair), value() fica vazio.
   protected readonly total = linkedSignal<number | undefined, number | null>({
-    source: () => this.results.value()?.page.totalElements,
+    source: () => ok(this.results)?.page.totalElements,
     computation: (v, prev) => v ?? prev?.value ?? this.restored?.total ?? null,
   });
   private readonly totalPages = linkedSignal<number | undefined, number>({
-    source: () => this.results.value()?.page.totalPages,
+    source: () => ok(this.results)?.page.totalPages,
     computation: (v, prev) => v ?? prev?.value ?? this.restored?.totalPages ?? 0,
   });
   protected readonly hasMore = computed(() => this.pageIndex() + 1 < this.totalPages());
@@ -137,7 +138,7 @@ export class SearchPage {
   });
 
   protected readonly showSuggestions = computed(
-    () => this.focused() && this.debounced().trim().length >= 2 && (this.suggestions.value()?.content.length ?? 0) > 0,
+    () => this.focused() && this.debounced().trim().length >= 2 && (ok(this.suggestions)?.content.length ?? 0) > 0,
   );
 
   constructor() {
@@ -181,7 +182,7 @@ export class SearchPage {
   }
 
   protected onKey(ev: KeyboardEvent): void {
-    const items = this.suggestions.value()?.content ?? [];
+    const items = ok(this.suggestions)?.content ?? [];
     if (ev.key === 'ArrowDown' && items.length) {
       ev.preventDefault();
       this.active.update((i) => (i + 1) % items.length);

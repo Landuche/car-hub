@@ -75,11 +75,20 @@ export const PRICE_ROWS: CompareRow[] = [
         ? null
         : { text: money(v.fipePriceCents), note: v.fipeMonth ? monthLabel(v.fipeMonth) : undefined },
   },
+  {
+    key: 'rating.average',
+    label: 'Nota dos donos',
+    hint: 'Média das avaliações.',
+    value: (v) =>
+      v.ratingAverage === null
+        ? null
+        : { text: num(v.ratingAverage, 1), unit: '/10', note: `${v.ratingCount} ${v.ratingCount === 1 ? 'avaliação' : 'avaliações'}` },
+  },
 ];
 
 /** Seções do comparativo: preço, a ficha (mesmo SHEET_SCHEMA da versão), consumo e métricas. */
 export const COMPARE_SCHEMA: CompareSection[] = [
-  { id: 'price', title: 'Preço', rows: PRICE_ROWS },
+  { id: 'price', title: 'Preço e donos', rows: PRICE_ROWS },
   ...SHEET_SCHEMA.filter((s) => !s.dynamicRows).map((s) => ({
     id: s.id,
     title: s.title,
@@ -151,6 +160,8 @@ export function numericOf(key: string, v: VersionDetail): number | null {
   switch (key) {
     case 'fipe.price':
       return v.fipePriceCents;
+    case 'rating.average':
+      return v.ratingAverage;
     case 'performance.topSpeedKmh':
       return n(s.performance['topSpeedKmh']);
     case 'performance.accel0To100S':

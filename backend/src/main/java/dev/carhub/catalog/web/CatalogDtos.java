@@ -16,13 +16,14 @@ import dev.carhub.catalog.domain.sheet.SheetSections.Drive;
 import dev.carhub.catalog.domain.sheet.SheetSections.Engine;
 import dev.carhub.catalog.domain.sheet.SheetSections.Performance;
 import dev.carhub.fipe.FipeQueryService.Latest;
+import dev.carhub.review.ReviewStore.Stats;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 /**
  * Contratos da API pública do catálogo.
- * Avaliações já fazem parte do contrato e chegam preenchidas num próximo marco (por enquanto null/0).
+ * Nota dos donos: média com uma casa (null sem avaliações) e quantidade.
  */
 public final class CatalogDtos {
 
@@ -59,12 +60,13 @@ public final class CatalogDtos {
             BigDecimal accel0To100S,
             BigDecimal cityKmL
     ) {
-        static VersionSummary of(Version v, Latest fipe, KeySpecsQuery.KeySpecs specs) {
+        static VersionSummary of(Version v, Latest fipe, KeySpecsQuery.KeySpecs specs, Stats rating) {
             CarModel m = v.getModel();
             var k = specs == null ? KeySpecsQuery.KeySpecs.EMPTY : specs;
             return new VersionSummary(v.getId(), m.getBrand().getName(), m.getName(), v.getName(),
                     v.getModelYear(), v.getGeneration(), m.getBodyType(), v.getFuel(),
-                    Media.url(v.getMainPhoto()), fipe == null ? null : fipe.priceCents(), null, 0,
+                    Media.url(v.getMainPhoto()), fipe == null ? null : fipe.priceCents(),
+                    rating == null ? null : rating.average().doubleValue(), rating == null ? 0 : rating.count(),
                     k.powerCv(), k.accel0To100S(), k.cityKmL());
         }
     }
@@ -110,12 +112,13 @@ public final class CatalogDtos {
             Double ratingAverage,
             int ratingCount
     ) {
-        static VersionDetail of(Version v, SheetDto sheet, DerivedMetrics metrics, Latest fipe) {
+        static VersionDetail of(Version v, SheetDto sheet, DerivedMetrics metrics, Latest fipe, Stats rating) {
             CarModel m = v.getModel();
             return new VersionDetail(v.getId(), BrandDto.of(m.getBrand()), ModelDto.of(m), v.getName(), v.getSlug(),
                     v.getModelYear(), v.getGeneration(), v.getFuel(), v.getOrigin(),
                     v.getFipeCode(), Media.url(v.getMainPhoto()), sheet, metrics,
-                    fipe == null ? null : fipe.priceCents(), fipe == null ? null : fipe.month(), null, 0);
+                    fipe == null ? null : fipe.priceCents(), fipe == null ? null : fipe.month(),
+                    rating == null ? null : rating.average().doubleValue(), rating == null ? 0 : rating.count());
         }
     }
 

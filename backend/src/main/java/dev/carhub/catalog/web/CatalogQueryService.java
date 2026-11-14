@@ -5,6 +5,7 @@ import dev.carhub.catalog.domain.TechnicalSheet;
 import dev.carhub.catalog.domain.Version;
 import dev.carhub.fipe.FipeQueryService;
 import dev.carhub.fipe.FipeQueryService.Latest;
+import dev.carhub.review.ReviewStore;
 import dev.carhub.catalog.repository.BrandRepository;
 import dev.carhub.catalog.repository.CarModelRepository;
 import dev.carhub.catalog.repository.TechnicalSheetRepository;
@@ -36,15 +37,18 @@ public class CatalogQueryService {
     private final TechnicalSheetRepository sheets;
     private final FipeQueryService fipe;
     private final KeySpecsQuery keySpecs;
+    private final ReviewStore reviews;
 
     public CatalogQueryService(BrandRepository brands, CarModelRepository models, VersionRepository versions,
-                               TechnicalSheetRepository sheets, FipeQueryService fipe, KeySpecsQuery keySpecs) {
+                               TechnicalSheetRepository sheets, FipeQueryService fipe, KeySpecsQuery keySpecs,
+                               ReviewStore reviews) {
         this.brands = brands;
         this.models = models;
         this.versions = versions;
         this.sheets = sheets;
         this.fipe = fipe;
         this.keySpecs = keySpecs;
+        this.reviews = reviews;
     }
 
     public Page<VersionSummary> search(VersionSpecs.Filter filter, Pageable pageable) {
@@ -56,7 +60,8 @@ public class CatalogQueryService {
         List<Long> ids = page.map(Version::getId).toList();
         Map<Long, Latest> prices = fipe.latest(ids);
         var specs = keySpecs.of(ids);
-        return page.map(v -> VersionSummary.of(v, prices.get(v.getId()), specs.get(v.getId())));
+        var ratings = reviews.stats(ids);
+        return page.map(v -> VersionSummary.of(v, prices.get(v.getId()), specs.get(v.getId()), ratings.get(v.getId())));
     }
 
     public VersionDetail detail(Long id) {
@@ -64,7 +69,8 @@ public class CatalogQueryService {
                 .filter(v -> v.getStatus() == VersionStatus.ACTIVE)
                 .orElseThrow(() -> new NotFoundException("Versão " + id + " não encontrada"));
         var sheet = sheets.findById(id).orElseGet(() -> TechnicalSheet.emptyFor(version));
-        return VersionDetail.of(version, SheetDto.of(sheet), sheet.metrics(), fipe.latest(id).orElse(null));
+        return VersionDetail.of(version, SheetDto.of(sheet), sheet.metrics(), fipe.latest(id).orElse(null),
+                reviews.stats(List.of(id)).get(id));
     }
 
     public List<BrandDto> brands() {
@@ -86,6 +92,9 @@ public class CatalogQueryService {
         List<Long> ids = list.stream().map(Version::getId).toList();
         Map<Long, Latest> prices = fipe.latest(ids);
         var specs = keySpecs.of(ids);
-        return list.stream().map(v -> VersionSummary.of(v, prices.get(v.getId()), specs.get(v.getId()))).toList();
+        var ratings = reviews.stats(ids);
+        return list.stream()
+                .map(v -> VersionSummary.of(v, prices.get(v.getId()), specs.get(v.getId()), ratings.get(v.getId())))
+                .toList();
     }
 }
