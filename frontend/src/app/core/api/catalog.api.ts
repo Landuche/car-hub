@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams, httpResource } from '@angular/common/http';
 import { Injectable, inject, resource } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Brand, CarModel, Comparison, FipeHistory, Page, SearchFilter, VersionDetail, VersionSummary } from './catalog.models';
+import { Brand, CarModel, Comparison, FipeHistory, Page, SearchFilter, Standing, VersionDetail, VersionSummary } from './catalog.models';
 
 /**
  * Leituras do catálogo como httpResource: cada chamada devolve um recurso
@@ -23,6 +23,13 @@ export class CatalogApi {
     return httpResource<VersionDetail>(() => {
       const v = id();
       return v ? `/api/versions/${v}` : undefined;
+    });
+  }
+
+  standing(id: () => number | undefined) {
+    return httpResource<Standing>(() => {
+      const v = id();
+      return v ? `/api/versions/${v}/standing` : undefined;
     });
   }
 

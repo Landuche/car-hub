@@ -11,7 +11,11 @@ import { CompareStore, MAX_COMPARE } from '../../core/compare.store';
   template: `
     <div class="card pointer-events-auto flex max-w-full items-center gap-2 rounded-2xl p-2 pl-3 shadow-2xl" role="region"
          aria-label="Comparativo em montagem">
-      <ul class="flex min-w-0 items-center gap-1.5 overflow-x-auto">
+      <!-- Celular: só a contagem (as chips não cabem) -->
+      <p class="pr-1 text-sm text-ink-2 sm:hidden">
+        <span class="num font-semibold text-ink">{{ store.count() }}</span> {{ store.count() === 1 ? 'versão escolhida' : 'versões escolhidas' }}
+      </p>
+      <ul class="hidden min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] sm:flex">
         @for (item of store.items(); track item.id) {
           <li class="chip shrink-0 gap-1 py-1 pr-1">
             <span class="max-w-[10rem] truncate">{{ item.label }}</span>

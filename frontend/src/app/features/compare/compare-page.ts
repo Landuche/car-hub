@@ -21,6 +21,14 @@ import { FipeChart, FipeSeries } from '../../shared/ui/fipe-chart';
 import { fillComparison } from '../catalog/compare-schema';
 import { VersionPicker } from './version-picker';
 
+/** Sinal que acompanha uma media query (false fora do navegador). */
+function mediaQuery(query: string) {
+  const mq = typeof matchMedia === 'function' ? matchMedia(query) : null;
+  const s = signal(mq?.matches ?? false);
+  mq?.addEventListener('change', (e) => s.set(e.matches));
+  return s.asReadonly();
+}
+
 /** "3,1,x,3,7,9" → [3, 1, 7] (inteiros positivos, sem repetir, no máximo 3). */
 export function parseIds(raw: string | null | undefined): number[] {
   const ids = (raw ?? '')
@@ -81,14 +89,29 @@ export class ComparePage implements OnInit {
     return c ? fillComparison(c.versions, c.marks, this.onlyDiff()) : [];
   });
 
-  /** Coluna de rótulos + uma por carro + o espaço de "adicionar". */
+  /**
+   * Tela estreita (celular, tablet em pé): sem coluna de rótulos. O rótulo vira uma
+   * linha própria acima dos valores e os carros dividem a largura — nada de rolar de lado.
+   */
+  protected readonly narrow = mediaQuery('(max-width: 767px)');
+
+  /** Coluna de rótulos + uma por carro (larga) ou só os carros (estreita). */
   protected readonly columns = computed(() => {
-    return `var(--label-col) repeat(${Math.max(1, this.versions().length)}, minmax(11.5rem, 1fr))`;
+    const n = Math.max(1, this.versions().length);
+    if (this.narrow()) return `repeat(${n}, minmax(0, 1fr))`;
+    // Com menos de 3 carros, cada coluna tem teto: senão um carro sozinho estica a tela toda.
+    return `var(--label-col) repeat(${n}, minmax(11.5rem, ${n < MAX_COMPARE ? '20rem' : '1fr'}))`;
   });
 
-  /** Largura mínima: abaixo disso a tabela rola na horizontal (celular). */
+  /** Largura máxima da tabela quando há menos de 3 carros (rótulos + colunas com teto + espaços). */
+  protected readonly maxWidth = computed(() => {
+    const n = Math.max(1, this.versions().length);
+    return this.narrow() || n >= MAX_COMPARE ? null : `calc(var(--label-col) + ${n} * 20rem + ${n} * 0.75rem)`;
+  });
+
+  /** Largura mínima (só na larga): abaixo disso a tabela rola na horizontal. */
   protected readonly minWidth = computed(() => {
-    return `calc(var(--label-col) + ${Math.max(1, this.versions().length)} * 12.25rem)`;
+    return this.narrow() ? null : `calc(var(--label-col) + ${Math.max(1, this.versions().length)} * 12.25rem)`;
   });
 
   protected readonly markLabel = MARK_LABEL;

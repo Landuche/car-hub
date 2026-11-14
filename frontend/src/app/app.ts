@@ -12,8 +12,8 @@ import { CompareTray } from './features/compare/compare-tray';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="sticky top-0 z-40 border-b border-line/70 bg-bg/80 backdrop-blur-xl">
-      <nav class="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
-        <a routerLink="/" class="group mr-1 flex items-center gap-2.5 sm:mr-4" aria-label="CarHub — início">
+      <nav class="mx-auto flex h-16 max-w-6xl items-center gap-1 px-4 sm:gap-2 sm:px-6">
+        <a routerLink="/" class="group mr-1 flex shrink-0 items-center gap-2.5 sm:mr-4" aria-label="CarHub — início">
           <svg viewBox="0 0 32 32" class="size-8" aria-hidden="true">
             <rect width="32" height="32" rx="9" class="fill-ink" />
             <path d="M8 21a8 8 0 1 1 16 0" fill="none" class="stroke-bg" stroke-width="2.5" stroke-linecap="round" />
@@ -21,12 +21,12 @@ import { CompareTray } from './features/compare/compare-tray';
                   stroke-width="2.5" stroke-linecap="round" />
             <circle cx="16" cy="21" r="2" class="fill-accent" />
           </svg>
-          <span class="text-[17px] font-semibold tracking-tight">Car<span class="text-accent">Hub</span></span>
+          <span class="text-[17px] font-semibold tracking-tight max-[400px]:hidden">Car<span class="text-accent">Hub</span></span>
         </a>
 
         <a routerLink="/" routerLinkActive="!text-ink bg-surface-2" [routerLinkActiveOptions]="{ exact: true }"
-           class="btn-ghost h-9 px-3">Explorar</a>
-        <a routerLink="/comparar" routerLinkActive="!text-ink bg-surface-2" class="btn-ghost h-9 gap-2 px-3">
+           class="btn-ghost h-9 px-2.5 sm:px-3">Explorar</a>
+        <a routerLink="/comparar" routerLinkActive="!text-ink bg-surface-2" class="btn-ghost h-9 gap-2 px-2.5 sm:px-3">
           Comparar
           @if (compare.count()) {
             <span class="num grid size-5 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-ink">
@@ -37,7 +37,7 @@ import { CompareTray } from './features/compare/compare-tray';
 
         <div class="flex-1"></div>
 
-        <button type="button" class="btn-ghost size-9 p-0" (click)="theme.toggle()"
+        <button type="button" class="btn-ghost size-9 shrink-0 p-0" (click)="theme.toggle()"
                 [attr.aria-label]="theme.theme() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'">
           @if (theme.theme() === 'dark') {
             <svg viewBox="0 0 24 24" class="size-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">

@@ -100,6 +100,8 @@ export interface FilledRow {
   row: CompareRow;
   cells: (Cell | null)[];
   marks: (Mark | null)[];
+  /** Tamanho da barra (0–1, valor ÷ maior valor da linha); null = linha sem barra. */
+  bars: (number | null)[] | null;
   /** Todos os carros com o mesmo valor (um sem dado conta como diferença). */
   same: boolean;
 }
@@ -128,6 +130,7 @@ export function fillComparison(
           row,
           cells,
           marks: marks[row.key] ?? versions.map(() => null),
+          bars: bars(versions.map((v) => numericOf(row.key, v)), cells),
           same: new Set(present).size === 1,
         };
       })
@@ -137,3 +140,50 @@ export function fillComparison(
 }
 
 const cellKey = (c: Cell | null) => (c ? `${c.text}|${c.unit ?? ''}|${c.note ?? ''}` : '');
+
+/**
+ * Valor numérico de uma linha disputada (mesmas chaves do backend).
+ * Só estas linhas ganham barra: o resto é texto ou não faz sentido comparar por tamanho.
+ */
+export function numericOf(key: string, v: VersionDetail): number | null {
+  const s = v.sheet;
+  const n = (x: unknown) => (typeof x === 'number' ? x : null);
+  switch (key) {
+    case 'fipe.price':
+      return v.fipePriceCents;
+    case 'performance.topSpeedKmh':
+      return n(s.performance['topSpeedKmh']);
+    case 'performance.accel0To100S':
+      return n(s.performance['accel0To100S']);
+    case 'engine.displacementCc':
+      return n(s.engine['displacementCc']);
+    case 'engine.power':
+      return n(s.engine['powerCv']);
+    case 'engine.torque':
+      return n(s.engine['torqueKgfm']);
+    case 'consumption.city':
+      return v.metrics.bestCity?.value ?? null;
+    case 'consumption.highway':
+      return v.metrics.bestHighway?.value ?? null;
+    case 'range.city':
+    case 'range.highway': {
+      const k = key === 'range.city' ? 'cityKm' : 'highwayKm';
+      const all = v.metrics.range.map((r) => r[k]).filter((x): x is number => x !== null);
+      return all.length ? Math.max(...all) : null;
+    }
+  }
+  if (key.startsWith('dimensions.')) return n(s.dimensions[key.slice('dimensions.'.length)]);
+  if (key.startsWith('metrics.')) return n(v.metrics[key.slice('metrics.'.length) as keyof DerivedMetrics]);
+  return null;
+}
+
+/** Barras proporcionais ao maior valor; precisa de pelo menos 2 números e todos na mesma unidade. */
+function bars(values: (number | null)[], cells: (Cell | null)[]): (number | null)[] | null {
+  const present = values.filter((x): x is number => x !== null && x > 0);
+  if (present.length < 2) return null;
+  const units = new Set(cells.filter((c, i) => c && values[i] !== null).map((c) => c!.unit ?? ''));
+  if (units.size > 1) return null;
+  const max = Math.max(...present);
+  if (present.every((x) => x === max)) return null; // todos iguais: a barra não diz nada
+  return values.map((x) => (x !== null && x > 0 ? x / max : null));
+}

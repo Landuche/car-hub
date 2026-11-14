@@ -58,6 +58,7 @@
 @theme inline {
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-display: "Archivo", "Geist", ui-sans-serif, system-ui, sans-serif;
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -90,6 +91,8 @@
   body {
     min-height: 100dvh;
     background: var(--bg);
+    /* Seções de largura total (hero) saem do container sem criar rolagem lateral. */
+    overflow-x: clip;
   }
 
   ::selection {
@@ -127,6 +130,25 @@
 
 @utility btn-ghost {
   @apply btn text-ink-2 hover:bg-surface-2 hover:text-ink;
+}
+
+/* Títulos editoriais: Archivo larga e pesada, espaçamento apertado. */
+@utility display {
+  font-family: var(--font-display);
+  font-stretch: 118%;
+  font-weight: 760;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}
+
+/* Rótulo pequeno acima de títulos ("01 — Desempenho"). */
+@utility kicker {
+  @apply font-mono text-[11px] font-medium tracking-[0.14em] text-ink-3 uppercase;
+}
+
+/* Sai do container central e ocupa a largura da janela. */
+@utility full-bleed {
+  margin-inline: calc(50% - 50vw);
 }
 
 @utility num {

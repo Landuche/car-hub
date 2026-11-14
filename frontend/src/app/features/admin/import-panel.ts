@@ -17,7 +17,7 @@ const STATUS: Record<ImportStatus, { label: string; dry: string; cls: string }> 
   template: `
     <section class="card p-5">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 class="text-lg font-semibold tracking-tight">Importar em lote</h2>
+        <h2 class="font-display text-xl font-bold tracking-tight [font-stretch:112%]">Importar em lote</h2>
         <span class="text-xs text-ink-3">JSON ou CSV · até {{ max }} versões · formato em <span class="font-mono">docs/importacao.md</span></span>
       </div>
       <p class="mt-1 text-sm text-ink-2">

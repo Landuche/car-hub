@@ -24,9 +24,11 @@ import java.util.List;
 public class CatalogController {
 
     private final CatalogQueryService service;
+    private final StandingService standing;
 
-    public CatalogController(CatalogQueryService service) {
+    public CatalogController(CatalogQueryService service, StandingService standing) {
         this.service = service;
+        this.standing = standing;
     }
 
     @GetMapping("/versions")
@@ -44,6 +46,12 @@ public class CatalogController {
     @GetMapping("/versions/{id}")
     public VersionDetail version(@PathVariable Long id) {
         return service.detail(id);
+    }
+
+    /** Posição da versão no catálogo em cada número-chave (para os gráficos da ficha). */
+    @GetMapping("/versions/{id}/standing")
+    public StandingService.Standing standing(@PathVariable Long id) {
+        return standing.of(id);
     }
 
     @GetMapping("/brands")

@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { BodyType, Fuel, SearchFilter } from '../../core/api/catalog.models';
 import { BODY_LABEL, FUEL_LABEL } from '../../shared/labels';
+import { FeaturedCompare } from './featured-compare';
 import { VersionCard } from './version-card';
 
 const BODIES = Object.keys(BODY_LABEL) as BodyType[];
@@ -15,7 +16,7 @@ const FUELS = Object.keys(FUEL_LABEL) as Fuel[];
  */
 @Component({
   selector: 'app-search-page',
-  imports: [VersionCard],
+  imports: [VersionCard, FeaturedCompare],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search-page.html',
 })

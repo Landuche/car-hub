@@ -19,7 +19,7 @@ import { MAX_PRICE_ROWS, parsePrices } from './fipe-prices-format';
       <!-- Sincronização -->
       <section class="card p-5">
         <div class="flex items-baseline justify-between gap-3">
-          <h2 class="text-lg font-semibold tracking-tight">Sincronização</h2>
+          <h2 class="font-display text-xl font-bold tracking-tight [font-stretch:112%]">Sincronização</h2>
           @if (status(); as s) {
             <span class="chip" [class.bg-best-soft]="s.enabled" [class.bg-worst-soft]="!s.enabled">
               {{ s.enabled ? 'ligada' : 'desligada' }}
@@ -84,7 +84,7 @@ import { MAX_PRICE_ROWS, parsePrices } from './fipe-prices-format';
 
       <!-- Meses antigos -->
       <section class="card p-5">
-        <h2 class="text-lg font-semibold tracking-tight">Meses antigos (arquivo)</h2>
+        <h2 class="font-display text-xl font-bold tracking-tight [font-stretch:112%]">Meses antigos (arquivo)</h2>
         <p class="mt-1 text-sm text-ink-2">
           A API gratuita só devolve os últimos meses. Se você tiver o histórico de outra fonte, envie aqui.
           O valor vale para todas as versões com aquele código e ano. Mês que já veio da API não é trocado.

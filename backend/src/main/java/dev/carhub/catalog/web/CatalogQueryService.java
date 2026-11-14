@@ -33,20 +33,24 @@ public class CatalogQueryService {
     private final VersionRepository versions;
     private final TechnicalSheetRepository sheets;
     private final FipeQueryService fipe;
+    private final KeySpecsQuery keySpecs;
 
-    public CatalogQueryService(BrandRepository brands, CarModelRepository models,
-                               VersionRepository versions, TechnicalSheetRepository sheets, FipeQueryService fipe) {
+    public CatalogQueryService(BrandRepository brands, CarModelRepository models, VersionRepository versions,
+                               TechnicalSheetRepository sheets, FipeQueryService fipe, KeySpecsQuery keySpecs) {
         this.brands = brands;
         this.models = models;
         this.versions = versions;
         this.sheets = sheets;
         this.fipe = fipe;
+        this.keySpecs = keySpecs;
     }
 
     public Page<VersionSummary> search(VersionSpecs.Filter filter, Pageable pageable) {
         Page<Version> page = versions.findAll(VersionSpecs.matching(filter), pageable);
-        Map<Long, Latest> prices = fipe.latest(page.map(Version::getId).toList());
-        return page.map(v -> VersionSummary.of(v, prices.get(v.getId())));
+        List<Long> ids = page.map(Version::getId).toList();
+        Map<Long, Latest> prices = fipe.latest(ids);
+        var specs = keySpecs.of(ids);
+        return page.map(v -> VersionSummary.of(v, prices.get(v.getId()), specs.get(v.getId())));
     }
 
     public VersionDetail detail(Long id) {
@@ -73,7 +77,9 @@ public class CatalogQueryService {
             throw new NotFoundException("Modelo " + modelId + " não encontrado");
         }
         List<Version> list = versions.findByModelIdAndStatusOrderByModelYearDescNameAsc(modelId, VersionStatus.ACTIVE);
-        Map<Long, Latest> prices = fipe.latest(list.stream().map(Version::getId).toList());
-        return list.stream().map(v -> VersionSummary.of(v, prices.get(v.getId()))).toList();
+        List<Long> ids = list.stream().map(Version::getId).toList();
+        Map<Long, Latest> prices = fipe.latest(ids);
+        var specs = keySpecs.of(ids);
+        return list.stream().map(v -> VersionSummary.of(v, prices.get(v.getId()), specs.get(v.getId()))).toList();
     }
 }

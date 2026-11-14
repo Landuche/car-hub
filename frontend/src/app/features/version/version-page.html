@@ -1,8 +1,8 @@
 @if (version.error()) {
-  <div class="card mt-12 flex flex-col items-center gap-3 px-6 py-16 text-center">
-    <p class="text-lg font-medium">Versão não encontrada.</p>
+  <div class="mx-auto mt-20 flex max-w-md flex-col items-center gap-3 text-center">
+    <p class="display text-3xl sm:text-4xl">Versão não encontrada.</p>
     <p class="text-sm text-ink-2">Ela pode ter sido arquivada ou o link está errado.</p>
-    <a routerLink="/" class="btn-primary mt-2">Voltar para a busca</a>
+    <a routerLink="/" class="btn-primary mt-3">Voltar para a busca</a>
   </div>
 } @else if (version.hasValue()) {
   @let v = version.value();
@@ -17,7 +17,7 @@
 
   <!-- Cabeçalho -->
   <section class="mt-5 grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
-    <app-car-art class="card aspect-[16/10] rounded-3xl" [photoUrl]="v.photoUrl"
+    <app-car-art class="card aspect-[16/10] rounded-3xl" [style.view-transition-name]="'car-' + v.id" [photoUrl]="v.photoUrl"
                  [label]="v.brand.name + ' ' + v.model.name + ' ' + v.name" [bodyType]="v.model.bodyType" />
 
     <div class="flex flex-col">
@@ -82,116 +82,128 @@
     </div>
   </section>
 
-  <!-- Números-chave -->
-  <section class="mt-10 grid grid-cols-2 overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4"
-           style="gap: 1px" aria-label="Números-chave">
-    @for (h of highlights(); track h.label) {
-      <div class="bg-surface p-5">
-        <p class="text-xs text-ink-3">{{ h.label }}</p>
-        <p class="num mt-1.5 text-3xl font-semibold" [class.text-ink-3]="!h.value">
-          {{ h.value ?? '—' }}@if (h.value) {<span class="ml-1 text-sm font-normal text-ink-3">{{ h.unit }}</span>}
-        </p>
-      </div>
-    }
-  </section>
-
-  <!-- Preço FIPE -->
-  @if (fipe.value(); as h) {
-    @if (h.points.length) {
-      <section class="mt-12" aria-labelledby="fipe-title">
-        <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 id="fipe-title" class="text-xl font-semibold tracking-tight">Preço FIPE</h2>
-          <p class="text-xs text-ink-3">
-            Código {{ h.fipeCode }}@if (h.yearLabel) { · {{ h.yearLabel }} }
+  <!-- Faixa de números -->
+  <section class="mt-10 overflow-hidden rounded-2xl border border-line" aria-label="Números-chave">
+    <div class="grid grid-cols-2 gap-px bg-line lg:grid-cols-4">
+      @for (h of highlights(); track h.label) {
+        <div class="bg-surface px-4 py-6 sm:px-6 sm:py-8">
+          <p class="kicker">{{ h.label }}</p>
+          <p class="display mt-2 text-4xl sm:text-6xl" [class.text-ink-3]="h.value === null">
+            @if (h.value !== null) {
+              <app-count-up [value]="h.value" [decimals]="h.decimals" /><span class="ml-1.5 font-sans text-base font-medium tracking-normal text-ink-3">{{ h.unit }}</span>
+            } @else { — }
           </p>
         </div>
-        <div class="card p-5">
-          <div class="mb-4 flex flex-wrap gap-x-8 gap-y-3">
-            <div>
-              <p class="text-xs text-ink-3">{{ monthLabel(h.latest!.month, true) }}</p>
-              <p class="num text-2xl font-semibold">{{ money(h.latest!.priceCents) }}</p>
-            </div>
-            @if (h.change12mPct !== null) {
-              <div>
-                <p class="text-xs text-ink-3">Em 12 meses</p>
-                <p class="num text-2xl font-semibold" [class.text-worst]="h.change12mPct < 0" [class.text-best]="h.change12mPct > 0">
-                  {{ pct(h.change12mPct) }}
-                </p>
-              </div>
-            }
-            @if (h.changeTotalPct !== null) {
-              <div>
-                <p class="text-xs text-ink-3">Desde {{ monthLabel(h.points[0].month) }}</p>
-                <p class="num text-2xl font-semibold" [class.text-worst]="h.changeTotalPct < 0" [class.text-best]="h.changeTotalPct > 0">
-                  {{ pct(h.changeTotalPct) }}
-                </p>
-              </div>
-            }
-          </div>
-          <app-fipe-chart [series]="fipeSeries()" />
-          <p class="mt-3 text-[11px] leading-snug text-ink-3">
-            @if (h.zeroKm) { Valor de 0 km: a FIPE ainda não lista o ano {{ v.year }}. }
-            Fonte: Tabela FIPE. O CarHub guarda um ponto por mês, então o histórico cresce com o tempo.
-          </p>
-        </div>
-      </section>
-    }
-  }
-
-  <!-- Números calculados -->
-  @if (derived().length) {
-    <section class="mt-12">
-      <h2 class="mb-4 text-xl font-semibold tracking-tight">Números calculados</h2>
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        @for (d of derived(); track d.row.key) {
-          <div class="card p-4" [attr.title]="d.row.hint">
-            <p class="text-xs text-ink-3">{{ d.row.label }}</p>
-            <p class="num mt-1 text-xl font-semibold">
-              {{ d.cell!.text }}<span class="ml-1 text-xs font-normal text-ink-3">{{ d.cell!.unit }}</span>
-            </p>
-            @if (d.cell!.note || d.row.hint) {
-              <p class="mt-0.5 text-[11px] leading-tight text-ink-3">{{ d.cell!.note ?? d.row.hint }}</p>
-            }
-          </div>
-        }
-      </div>
-    </section>
-  }
-
-  <!-- Ficha técnica -->
-  <section class="mt-12">
-    <div class="mb-4 flex items-baseline justify-between">
-      <h2 class="text-xl font-semibold tracking-tight">Ficha técnica</h2>
-      <p class="num text-xs text-ink-3">{{ filledCount() }} campos preenchidos</p>
-    </div>
-
-    <div class="card divide-y divide-line overflow-hidden">
-      @for (s of sections(); track s.section.id) {
-        <details class="group" [open]="s.rows.length > 0">
-          <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-4 transition hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
-            <span class="flex-1 font-medium">{{ s.section.title }}</span>
-            <span class="num text-xs text-ink-3">{{ s.rows.length }}/{{ s.total }}</span>
-            <svg viewBox="0 0 24 24" class="size-4 text-ink-3 transition-transform group-open:rotate-180" fill="none"
-                 stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6" /></svg>
-          </summary>
-          @if (s.rows.length) {
-            <dl class="grid px-5 pb-4 sm:grid-cols-2 sm:gap-x-10">
-              @for (r of s.rows; track r.field.key) {
-                <div class="flex items-baseline justify-between gap-4 border-t border-line/60 py-2.5 first:border-t-0 sm:[&:nth-child(2)]:border-t-0">
-                  <dt class="text-sm text-ink-2">{{ r.field.label }}</dt>
-                  <dd class="text-right text-sm font-medium tabular-nums">
-                    {{ r.value }}@if (r.field.unit) {<span class="ml-1 font-normal text-ink-3">{{ r.field.unit }}</span>}
-                  </dd>
-                </div>
-              }
-            </dl>
-          } @else {
-            <p class="px-5 pb-5 text-sm text-ink-3">Ainda sem dados nesta seção.</p>
-          }
-        </details>
       }
     </div>
   </section>
+
+  <div class="mt-16 space-y-16">
+      <!-- Onde ele fica -->
+      @if (standing.value()?.metrics?.length) {
+        <section aria-labelledby="standing-title">
+          <p class="kicker">01 — No catálogo</p>
+          <h2 id="standing-title" class="display mt-2 text-3xl sm:text-4xl">Onde ele fica</h2>
+          <p class="mt-2 max-w-xl text-sm text-ink-2">
+            Cada ponto é um carro do CarHub. A régua vai do pior (esquerda) ao melhor (direita).
+          </p>
+          <div class="mt-6 grid gap-x-12 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+            @for (m of standing.value()!.metrics; track m.key) {
+              <app-standing-row [metric]="m" [label]="standingLabel[m.key].label" [unit]="standingLabel[m.key].unit" />
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Preço FIPE -->
+      @if (fipe.value(); as h) {
+        @if (h.points.length) {
+          <section aria-labelledby="fipe-title">
+            <p class="kicker">02 — Mercado</p>
+            <div class="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+              <h2 id="fipe-title" class="display text-3xl sm:text-4xl">Preço FIPE</h2>
+              <p class="font-mono text-[11px] text-ink-3">Código {{ h.fipeCode }}@if (h.yearLabel) { · {{ h.yearLabel }} }</p>
+            </div>
+            <div class="mt-6 flex flex-wrap gap-x-10 gap-y-4">
+              <div>
+                <p class="text-xs text-ink-3">{{ monthLabel(h.latest!.month, true) }}</p>
+                <p class="num mt-0.5 text-3xl font-semibold">{{ money(h.latest!.priceCents) }}</p>
+              </div>
+              @if (h.change12mPct !== null) {
+                <div>
+                  <p class="text-xs text-ink-3">Em 12 meses</p>
+                  <p class="num mt-0.5 text-3xl font-semibold" [class.text-worst]="h.change12mPct < 0" [class.text-best]="h.change12mPct > 0">{{ pct(h.change12mPct) }}</p>
+                </div>
+              }
+              @if (h.changeTotalPct !== null) {
+                <div>
+                  <p class="text-xs text-ink-3">Desde {{ monthLabel(h.points[0].month) }}</p>
+                  <p class="num mt-0.5 text-3xl font-semibold" [class.text-worst]="h.changeTotalPct < 0" [class.text-best]="h.changeTotalPct > 0">{{ pct(h.changeTotalPct) }}</p>
+                </div>
+              }
+            </div>
+            <app-fipe-chart class="mt-6" [series]="fipeSeries()" height="17rem" />
+            <p class="mt-3 text-[11px] leading-snug text-ink-3">
+              @if (h.zeroKm) { Valor de 0 km: a FIPE ainda não lista o ano {{ v.year }}. }
+              Fonte: Tabela FIPE. O CarHub guarda um ponto por mês, então o histórico cresce com o tempo.
+            </p>
+          </section>
+        }
+      }
+
+      <!-- Números calculados -->
+      @if (derived().length) {
+        <section aria-labelledby="derived-title">
+          <p class="kicker">03 — Contas feitas</p>
+          <h2 id="derived-title" class="display mt-2 text-3xl sm:text-4xl">Números calculados</h2>
+          <dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            @for (d of derived(); track d.row.key) {
+              <div class="rounded-2xl border border-line bg-surface p-4 sm:p-5" [attr.title]="d.row.hint">
+                <dt class="text-xs text-ink-3">{{ d.row.label }}</dt>
+                <dd class="num mt-1.5 text-2xl font-semibold">
+                  {{ d.cell!.text }}<span class="ml-1 text-xs font-normal text-ink-3">{{ d.cell!.unit }}</span>
+                </dd>
+                @if (d.cell!.note || d.row.hint) {
+                  <dd class="mt-1 text-[11px] leading-tight text-ink-3">{{ d.cell!.note ?? d.row.hint }}</dd>
+                }
+              </div>
+            }
+          </dl>
+        </section>
+      }
+
+      <!-- Ficha técnica -->
+      <section aria-labelledby="sheet-title">
+        <p class="kicker">04 — Tudo</p>
+        <div class="mt-2 flex items-end justify-between gap-4">
+          <h2 id="sheet-title" class="display text-3xl sm:text-4xl">Ficha técnica</h2>
+          <p class="num text-xs text-ink-3">{{ filledCount() }} campos</p>
+        </div>
+
+        <div class="mt-6 divide-y divide-line border-y border-line">
+          @for (s of sections(); track s.section.id) {
+            @if (s.rows.length) {
+              <div class="grid gap-x-8 gap-y-2 py-6 md:grid-cols-[13rem_1fr]">
+                <h3 class="font-display text-lg font-bold tracking-tight [font-stretch:112%]">{{ s.section.title }}</h3>
+                <dl class="grid sm:grid-cols-2 sm:gap-x-10">
+                  @for (r of s.rows; track r.field.key) {
+                    <div class="flex items-baseline justify-between gap-4 border-b border-dashed border-line py-2">
+                      <dt class="text-sm text-ink-2">{{ r.field.label }}</dt>
+                      <dd class="text-right text-sm font-medium tabular-nums">
+                        {{ r.value }}@if (r.field.unit) {<span class="ml-1 font-normal text-ink-3">{{ r.field.unit }}</span>}
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              </div>
+            }
+          }
+          @if (emptySections().length) {
+            <p class="py-4 text-xs text-ink-3">Ainda sem dados: {{ emptySections().join(', ') }}.</p>
+          }
+        </div>
+      </section>
+  </div>
 } @else {
   <!-- Carregando -->
   <div class="mt-11 grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:gap-10" aria-busy="true">
@@ -200,10 +212,6 @@
       <div class="h-4 w-20 animate-pulse rounded bg-surface-2"></div>
       <div class="h-9 w-3/4 animate-pulse rounded bg-surface-2"></div>
       <div class="h-6 w-1/2 animate-pulse rounded bg-surface-2"></div>
-      <div class="grid grid-cols-2 gap-3 pt-3">
-        <div class="h-24 animate-pulse rounded-2xl bg-surface-2"></div>
-        <div class="h-24 animate-pulse rounded-2xl bg-surface-2"></div>
-      </div>
     </div>
   </div>
 }

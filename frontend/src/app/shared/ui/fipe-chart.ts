@@ -109,6 +109,14 @@ export class FipeChart {
       };
     });
 
+    // Escala honesta: a faixa do eixo é de pelo menos 10% do preço, para
+    // uma variação de 0,1% não parecer um despenhadeiro.
+    const all = datasets.flatMap((d) => d.data.filter((x): x is number => x !== null));
+    const lo = Math.min(...all);
+    const hi = Math.max(...all);
+    const minSpan = ((lo + hi) / 2) * 0.1;
+    const pad = Math.max(0, (minSpan - (hi - lo)) / 2);
+
     const config: ChartConfiguration<'line'> = {
       type: 'line',
       data: { labels: months.map((m) => monthLabel(m)), datasets },
@@ -128,6 +136,8 @@ export class FipeChart {
             grid: { color: line },
             border: { display: false },
             grace: '8%',
+            suggestedMin: all.length ? lo - pad : undefined,
+            suggestedMax: all.length ? hi + pad : undefined,
             ticks: {
               color: ink3,
               font: { size: 11 },

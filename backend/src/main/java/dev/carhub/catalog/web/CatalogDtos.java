@@ -53,13 +53,19 @@ public final class CatalogDtos {
             String photoUrl,
             Long fipePriceCents,
             Double ratingAverage,
-            int ratingCount
+            int ratingCount,
+            /** Números de vitrine (null quando a ficha não tem). */
+            BigDecimal powerCv,
+            BigDecimal accel0To100S,
+            BigDecimal cityKmL
     ) {
-        static VersionSummary of(Version v, Latest fipe) {
+        static VersionSummary of(Version v, Latest fipe, KeySpecsQuery.KeySpecs specs) {
             CarModel m = v.getModel();
+            var k = specs == null ? KeySpecsQuery.KeySpecs.EMPTY : specs;
             return new VersionSummary(v.getId(), m.getBrand().getName(), m.getName(), v.getName(),
                     v.getModelYear(), v.getGeneration(), m.getBodyType(), v.getFuel(),
-                    Media.url(v.getMainPhoto()), fipe == null ? null : fipe.priceCents(), null, 0);
+                    Media.url(v.getMainPhoto()), fipe == null ? null : fipe.priceCents(), null, 0,
+                    k.powerCv(), k.accel0To100S(), k.cityKmL());
         }
     }
 

@@ -21,7 +21,7 @@
   <!-- Identificação -->
   <section class="card p-5">
     <div class="mb-4 flex flex-wrap items-center gap-3">
-      <h2 class="flex-1 text-lg font-semibold tracking-tight">
+      <h2 class="flex-1 font-display text-2xl font-bold tracking-tight [font-stretch:112%]">
         @if (isNew()) { Nova versão } @else { {{ version.value()!.brand.name }} {{ version.value()!.model.name }} }
       </h2>
       @if (!isNew()) {
@@ -93,7 +93,7 @@
     @let pending = pendingPhoto();
     <section class="card mt-6 p-5">
       <div class="mb-4 flex items-baseline justify-between gap-3">
-        <h3 class="font-semibold">Foto principal</h3>
+        <h3 class="font-display text-lg font-bold tracking-tight [font-stretch:112%]">Foto principal</h3>
         <span class="text-xs text-ink-3">aparece no card, na ficha e no comparativo</span>
       </div>
 
@@ -157,7 +157,7 @@
       @for (section of form; track section.id) {
         <section class="card p-5">
           <div class="mb-4 flex items-baseline justify-between">
-            <h3 class="font-semibold">{{ section.title }}</h3>
+            <h3 class="font-display text-lg font-bold tracking-tight [font-stretch:112%]">{{ section.title }}</h3>
             <span class="num text-xs text-ink-3">{{ filledIn(section, sheet()) }}/{{ section.fields.length }}</span>
           </div>
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -194,7 +194,7 @@
       <!-- Consumo -->
       <section class="card p-5">
         <div class="mb-1 flex items-baseline justify-between">
-          <h3 class="font-semibold">Consumo</h3>
+          <h3 class="font-display text-lg font-bold tracking-tight [font-stretch:112%]">Consumo</h3>
           <span class="text-xs text-ink-3">uma linha por energia · {{ fuelLabel[id.fuel] }}</span>
         </div>
         <p class="mb-4 text-xs text-ink-3">As energias permitidas seguem o combustível escolhido acima.</p>

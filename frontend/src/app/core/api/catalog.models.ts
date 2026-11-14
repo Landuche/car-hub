@@ -38,6 +38,10 @@ export interface VersionSummary {
   fipePriceCents: number | null;
   ratingAverage: number | null;
   ratingCount: number;
+  /** Números de vitrine (null quando a ficha não tem). */
+  powerCv: number | null;
+  accel0To100S: number | null;
+  cityKmL: number | null;
 }
 
 /** Ficha agrupada por seção; todos os campos podem ser null. */
@@ -143,4 +147,23 @@ export interface FipePoint {
   month: string;
   priceCents: number;
   source: 'API' | 'IMPORT';
+}
+
+/** GET /api/versions/{id}/standing — onde a versão fica no catálogo em cada número-chave. */
+export interface Standing {
+  versionId: number;
+  bodyType: BodyType;
+  metrics: StandingMetric[];
+}
+
+export interface StandingMetric {
+  key: 'power' | 'torque' | 'accel' | 'topSpeed' | 'weightToPower' | 'cityConsumption' | 'trunk';
+  direction: 'HIGHER_IS_BETTER' | 'LOWER_IS_BETTER';
+  value: number;
+  /** Carroceria comparada (null = catálogo todo, quando há poucos carros dela). */
+  scope: BodyType | null;
+  /** Valores de todo o escopo, incluindo o deste carro, em ordem crescente. */
+  values: number[];
+  /** Quantos carros do escopo ficam atrás deste. */
+  beaten: number;
 }

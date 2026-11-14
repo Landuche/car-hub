@@ -3,19 +3,19 @@
   <div aria-hidden="true"
        class="pointer-events-none absolute inset-x-0 -top-16 -z-10 h-80 bg-[radial-gradient(60%_60%_at_50%_0%,var(--accent-soft),transparent)] opacity-80"></div>
 
-  <p class="chip mb-5 border-accent/30 bg-accent-soft text-accent">
-    <span class="size-1.5 rounded-full bg-accent"></span> Ficha técnica · Comparativo · FIPE
+  <p class="kicker mb-6 flex items-center gap-2">
+    <span class="h-px w-8 bg-accent"></span> Ficha técnica · Comparativo · FIPE
   </p>
-  <h1 class="max-w-3xl text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
-    Todo carro tem uma ficha.<br class="hidden sm:block" />
-    <span class="text-ink-3">Compare as que importam.</span>
+  <h1 class="display text-[40px] sm:text-[52px] lg:text-[66px]">
+    Todo carro tem uma ficha.<br class="hidden sm:block" /> 
+    <span class="text-ink-3">&#32;Compare as que importam.</span>
   </h1>
   <p class="mt-5 max-w-xl text-base text-ink-2 sm:text-lg">
     Especificações completas, métricas calculadas e o histórico de preço da FIPE, lado a lado.
   </p>
 
   <!-- Busca -->
-  <div class="relative mt-8 max-w-2xl">
+  <div class="relative mt-8">
     <div class="card flex items-center gap-2 p-1.5 pl-4 focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15">
       <svg viewBox="0 0 24 24" class="size-5 shrink-0 text-ink-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
@@ -62,6 +62,11 @@
   </div>
 </section>
 
+<!-- Comparativo em destaque (só na vitrine, sem filtros) -->
+@if (!hasFilters() && !filter().page && results.hasValue()) {
+  <div class="pb-10"><app-featured-compare [versions]="results.value().content" /></div>
+}
+
 <!-- Filtros -->
 <section class="flex flex-col gap-3 border-y border-line py-4" aria-label="Filtros">
   <div class="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
@@ -99,9 +104,10 @@
 </section>
 
 <!-- Resultados -->
-<section class="pt-6" aria-live="polite">
-  <div class="mb-4 flex h-8 items-center justify-between">
+<section class="pt-8" aria-live="polite">
+  <div class="mb-6 flex items-end justify-between gap-4">
     <p class="text-sm text-ink-2">
+      <span class="display mr-2 block text-3xl text-ink sm:text-4xl">O catálogo</span>
       @if (results.hasValue()) {
         <span class="num font-medium text-ink">{{ results.value().page.totalElements }}</span>
         {{ results.value().page.totalElements === 1 ? 'versão' : 'versões' }}
@@ -125,7 +131,7 @@
       <p class="text-sm text-ink-2">Tente outro termo ou remova algum filtro.</p>
     </div>
   } @else if (results.hasValue()) {
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" [class.opacity-60]="results.isLoading()">
+    <div class="grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3" [class.opacity-60]="results.isLoading()">
       @for (v of results.value().content; track v.id) {
         <app-version-card [version]="v" />
       }
@@ -142,13 +148,9 @@
   } @else {
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       @for (s of skeletons; track s) {
-        <div class="card overflow-hidden">
-          <div class="aspect-[16/10] animate-pulse bg-surface-2"></div>
-          <div class="space-y-2.5 p-4">
-            <div class="h-3 w-16 animate-pulse rounded bg-surface-2"></div>
-            <div class="h-4 w-3/4 animate-pulse rounded bg-surface-2"></div>
-            <div class="h-5 w-1/2 animate-pulse rounded bg-surface-2"></div>
-          </div>
+        <div>
+          <div class="aspect-[4/3] animate-pulse rounded-2xl bg-surface-2"></div>
+          <div class="mt-3 h-4 w-1/2 animate-pulse rounded bg-surface-2"></div>
         </div>
       }
     </div>

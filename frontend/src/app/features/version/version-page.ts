@@ -4,8 +4,11 @@ import { RouterLink } from '@angular/router';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { CarArt } from '../../shared/ui/car-art';
 import { BODY_LABEL, FUEL_LABEL, ORIGIN_LABEL } from '../../shared/labels';
-import { money, monthLabel, num, pct, smartNum } from '../../shared/format';
+import { money, monthLabel, num, pct } from '../../shared/format';
 import { FipeChart } from '../../shared/ui/fipe-chart';
+import { CountUp } from '../../shared/ui/count-up';
+import { StandingRow } from '../../shared/ui/standing-row';
+import { StandingMetric } from '../../core/api/catalog.models';
 import { fillSheet } from '../catalog/sheet-schema';
 import { METRIC_ROWS, EFFICIENCY_ROWS } from '../catalog/compare-schema';
 import { CompareStore, versionLabel } from '../../core/compare.store';
@@ -13,7 +16,7 @@ import { CompareStore, versionLabel } from '../../core/compare.store';
 /** Ficha da versão: cabeçalho, números-chave e seções recolhíveis. */
 @Component({
   selector: 'app-version-page',
-  imports: [RouterLink, CarArt, FipeChart],
+  imports: [RouterLink, CarArt, FipeChart, StandingRow, CountUp],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './version-page.html',
 })
@@ -26,6 +29,28 @@ export class VersionPage {
   protected readonly compare = inject(CompareStore);
 
   protected readonly version = this.api.version(() => (Number.isFinite(this.id()) ? this.id() : undefined));
+  protected readonly standing = this.api.standing(() => (Number.isFinite(this.id()) ? this.id() : undefined));
+
+  /** Etiquetas do hero: ano, geração, carroceria, combustível, origem. */
+  protected readonly tags = computed(() => {
+    const v = this.version.value();
+    if (!v) return [];
+    return [String(v.year), v.generation, BODY_LABEL[v.model.bodyType], FUEL_LABEL[v.fuel], v.origin ? ORIGIN_LABEL[v.origin] : null]
+      .filter((t): t is string => !!t);
+  });
+
+  protected readonly emptySections = computed(() => this.sections().filter((s) => !s.rows.length).map((s) => s.section.title));
+
+  protected readonly standingLabel: Record<StandingMetric['key'], { label: string; unit: string }> = {
+    power: { label: 'Potência', unit: 'cv' },
+    torque: { label: 'Torque', unit: 'kgfm' },
+    accel: { label: '0–100 km/h', unit: 's' },
+    topSpeed: { label: 'Velocidade máxima', unit: 'km/h' },
+    weightToPower: { label: 'Peso / potência', unit: 'kg/cv' },
+    cityConsumption: { label: 'Consumo urbano', unit: 'km/l' },
+    trunk: { label: 'Porta-malas', unit: 'l' },
+  };
+
   /** Histórico só quando há código FIPE (sem código não há o que buscar). */
   protected readonly fipe = this.api.fipeHistory(() => (this.version.value()?.fipeCode ? this.id() : undefined));
   protected readonly fipeSeries = computed(() => {
@@ -44,12 +69,16 @@ export class VersionPage {
   protected readonly highlights = computed(() => {
     const s = this.version.value()?.sheet;
     if (!s) return [];
-    const val = (v: unknown) => (typeof v === 'number' ? smartNum(v) : null);
+    // Número cru + casas decimais "naturais" (10 → 0, 10,9 → 1), para a contagem animada.
+    const val = (v: unknown) =>
+      typeof v === 'number'
+        ? { value: v, decimals: Number.isInteger(v) ? 0 : Math.round(v * 10) === v * 10 ? 1 : 2 }
+        : { value: null, decimals: 0 };
     return [
-      { label: 'Potência', value: val(s.engine['powerCv']), unit: 'cv' },
-      { label: 'Torque', value: val(s.engine['torqueKgfm']), unit: 'kgfm' },
-      { label: '0–100 km/h', value: val(s.performance['accel0To100S']), unit: 's' },
-      { label: 'Vel. máxima', value: val(s.performance['topSpeedKmh']), unit: 'km/h' },
+      { label: 'Potência', ...val(s.engine['powerCv']), unit: 'cv' },
+      { label: 'Torque', ...val(s.engine['torqueKgfm']), unit: 'kgfm' },
+      { label: '0–100 km/h', ...val(s.performance['accel0To100S']), unit: 's' },
+      { label: 'Vel. máxima', ...val(s.performance['topSpeedKmh']), unit: 'km/h' },
     ];
   });
 
