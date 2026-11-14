@@ -22,10 +22,11 @@ cd backend && ./gradlew bootRun --args='--spring.profiles.active=seed'   # o too
 cd frontend && npm install && npm start                                  # proxy /api -> :8080
 ```
 
-**Admin do catálogo** (provisório, até as contas)
+**Contas e admin**
 
-Defina `ADMIN_TOKEN` no `.env` (veja `.env.example`), suba o compose e abra `/admin`.
-Sem `ADMIN_TOKEN`, o admin fica fechado. Os dados cadastrados ficam no volume `pgdata`:
+Crie sua conta em `/cadastro`, coloque o mesmo e-mail em `ADMIN_EMAIL` no `.env` (veja `.env.example`)
+e reinicie o backend: a conta vira ADMIN e o `/admin` libera. Defina também `JWT_SECRET`, senão os logins
+caem a cada reinício. Os dados cadastrados ficam no volume `pgdata`:
 `docker compose down -v` apaga tudo.
 
 **Preço FIPE**

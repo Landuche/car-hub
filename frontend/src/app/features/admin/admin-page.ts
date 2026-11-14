@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, numberAttribute, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { AdminAuth } from '../../core/admin/admin-auth';
 import { AdminApi, ApiProblem, toProblem } from '../../core/admin/admin.api';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { BodyType, VersionDetail } from '../../core/api/catalog.models';
@@ -29,7 +28,6 @@ export class AdminPage {
   /** ?aba=importar | fipe */
   readonly aba = input<string>();
 
-  protected readonly auth = inject(AdminAuth);
   private readonly admin = inject(AdminApi);
   private readonly catalog = inject(CatalogApi);
   private readonly router = inject(Router);
@@ -41,19 +39,6 @@ export class AdminPage {
   protected readonly creatingVersion = computed(() => !!this.nova() && !!this.model());
   protected readonly bodyTypes = Object.keys(BODY_LABEL) as BodyType[];
   protected readonly bodyLabel = BODY_LABEL;
-
-  // ---- entrada --------------------------------------------------------------
-  protected readonly tokenText = signal('');
-  protected readonly signInFailed = signal(false);
-  protected readonly signingIn = signal(false);
-
-  protected async signIn(): Promise<void> {
-    this.signingIn.set(true);
-    const ok = await this.auth.signIn(this.tokenText().trim());
-    this.signingIn.set(false);
-    this.signInFailed.set(!ok);
-    if (ok) this.tokenText.set('');
-  }
 
   // ---- marca / modelo novos (formulários inline) ----------------------------
   protected readonly newBrand = signal<{ name: string; country: string } | null>(null);

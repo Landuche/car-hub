@@ -29,9 +29,16 @@ spring:
       max-request-size: 16MB
 
 carhub:
-  admin:
-    # Acesso provisório ao /admin (até as contas do marco 4). Vazio = admin fechado.
-    token: ${ADMIN_TOKEN:}
+  auth:
+    # Segredo dos access tokens (32+ caracteres). Vazio = aleatório a cada boot (dev).
+    jwt-secret: ${JWT_SECRET:}
+    access-ttl: 15m
+    refresh-ttl: 30d
+    # true em produção (HTTPS): o cookie do refresh só trafega criptografado.
+    secure-cookie: ${AUTH_SECURE_COOKIE:false}
+    # Esse e-mail vira ADMIN ao subir; com ADMIN_PASSWORD, a conta é criada se não existir.
+    admin-email: ${ADMIN_EMAIL:}
+    admin-password: ${ADMIN_PASSWORD:}
   media:
     # Fotos enviadas. No Docker é o volume /data/media.
     dir: ${MEDIA_DIR:./data/media}

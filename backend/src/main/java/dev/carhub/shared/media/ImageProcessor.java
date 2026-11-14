@@ -47,6 +47,25 @@ public class ImageProcessor {
         return new Processed(writeJpeg(scaled), scaled.getWidth(), scaled.getHeight());
     }
 
+    /** Avatar: recorte quadrado no centro, {@link #AVATAR_SIZE} px, JPEG sem metadados. */
+    public Processed toAvatar(byte[] input) {
+        if (!isJpeg(input) && !isPng(input)) {
+            throw invalid("Envie uma foto em JPG ou PNG.");
+        }
+        BufferedImage src = read(input);
+        int side = Math.min(src.getWidth(), src.getHeight());
+        if (side < MIN_AVATAR) {
+            throw invalid("A foto precisa ter pelo menos " + MIN_AVATAR + " px no menor lado.");
+        }
+        BufferedImage square = src.getSubimage((src.getWidth() - side) / 2, (src.getHeight() - side) / 2, side, side);
+        int size = Math.min(side, AVATAR_SIZE);
+        BufferedImage out = draw(square, size, size);
+        return new Processed(writeJpeg(out), size, size);
+    }
+
+    public static final int AVATAR_SIZE = 512;
+    static final int MIN_AVATAR = 160;
+
     private static BufferedImage read(byte[] input) {
         try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(input))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
@@ -76,6 +95,11 @@ public class ImageProcessor {
     private static BufferedImage scaleToRgb(BufferedImage src) {
         int w = Math.min(src.getWidth(), MAX_WIDTH);
         int h = Math.max(1, Math.round(src.getHeight() * (w / (float) src.getWidth())));
+        return draw(src, w, h);
+    }
+
+    /** Desenha em RGB do tamanho pedido, achatando transparência sobre branco. */
+    private static BufferedImage draw(BufferedImage src, int w, int h) {
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = out.createGraphics();
         try {

@@ -1,6 +1,7 @@
 package dev.carhub.admin;
 
 import dev.carhub.support.PostgresTestConfig;
+import dev.carhub.support.TestTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * importação tem a própria transação (REQUIRES_NEW) e grava de verdade —
  * por isso o teste usa uma marca só dele e limpa tudo no fim.
  */
-@SpringBootTest(properties = "carhub.admin.token=token-de-teste")
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("seed")
 @Import(PostgresTestConfig.class)
@@ -55,7 +56,7 @@ class ImportApiIT {
             ]}""";
 
     private MvcTestResult post(String uri, String json) {
-        return mvc.post().uri(uri).header("X-Admin-Token", "token-de-teste")
+        return mvc.post().uri(uri).header("Authorization", TestTokens.ADMIN)
                 .contentType(MediaType.APPLICATION_JSON).content(json).exchange();
     }
 

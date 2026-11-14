@@ -2,6 +2,7 @@ package dev.carhub.admin;
 
 import com.jayway.jsonpath.JsonPath;
 import dev.carhub.support.PostgresTestConfig;
+import dev.carhub.support.TestTokens;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,14 +29,14 @@ import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Cadastro pelo admin. Tudo some no rollback; os números são inventados. */
-@SpringBootTest(properties = "carhub.admin.token=token-de-teste")
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("seed")
 @Import(PostgresTestConfig.class)
 @Transactional
 class AdminApiIT {
 
-    static final String TOKEN = "token-de-teste";
+    static final String TOKEN = TestTokens.ADMIN;
     static final Path MEDIA;
 
     static {
@@ -61,7 +62,7 @@ class AdminApiIT {
             case "DELETE" -> mvc.delete();
             default -> mvc.get();
         };
-        var r = req.uri(uri).header("X-Admin-Token", TOKEN);
+        var r = req.uri(uri).header("Authorization", TOKEN);
         return json == null ? r.exchange() : r.contentType(MediaType.APPLICATION_JSON).content(json).exchange();
     }
 
@@ -72,10 +73,12 @@ class AdminApiIT {
     @Test
     void withoutTheRightTokenEverythingIs401() {
         assertThat(mvc.get().uri("/api/admin/session")).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(mvc.get().uri("/api/admin/session").header("X-Admin-Token", "errado")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.get().uri("/api/admin/session").header("Authorization", "Bearer errado")).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(mvc.post().uri("/api/admin/brands").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"X\"}"))
                 .hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(send("GET", "/api/admin/session", null)).hasStatus(HttpStatus.NO_CONTENT);
+        // logado, mas sem papel ADMIN
+        assertThat(mvc.get().uri("/api/admin/session").header("Authorization", TestTokens.USER)).hasStatus(HttpStatus.FORBIDDEN);
     }
 
     @Test
@@ -152,7 +155,7 @@ class AdminApiIT {
         var png = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(2400, 1500, BufferedImage.TYPE_INT_RGB), "png", png);
 
-        var upload = mvc.post().uri("/api/admin/versions/" + v + "/photo").header("X-Admin-Token", TOKEN)
+        var upload = mvc.post().uri("/api/admin/versions/" + v + "/photo").header("Authorization", TOKEN)
                 .multipart().file(new MockMultipartFile("file", "civic.png", "image/png", png.toByteArray())).exchange();
         assertThat(upload).hasStatusOk();
         String url = JsonPath.read(upload.getResponse().getContentAsString(StandardCharsets.UTF_8), "$.photoUrl");
@@ -169,7 +172,7 @@ class AdminApiIT {
     @Test
     void rejectsNonImagesAndPathTricks() throws Exception {
         long v = idOfSeeded("civic");
-        assertThat(mvc.post().uri("/api/admin/versions/" + v + "/photo").header("X-Admin-Token", TOKEN)
+        assertThat(mvc.post().uri("/api/admin/versions/" + v + "/photo").header("Authorization", TOKEN)
                 .multipart().file(new MockMultipartFile("file", "x.jpg", "image/jpeg", "não sou imagem".getBytes())))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(mvc.get().uri("/media/versions/..%2F..%2Fetc%2Fpasswd")).hasStatus4xxClientError();

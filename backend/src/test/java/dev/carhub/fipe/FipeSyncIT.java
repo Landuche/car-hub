@@ -1,6 +1,7 @@
 package dev.carhub.fipe;
 
 import dev.carhub.support.PostgresTestConfig;
+import dev.carhub.support.TestTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,13 +30,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Sincronização FIPE contra uma API falsa (nada sai para a rede).
  * Sem @Transactional: a sincronização grava em transações próprias, então a limpeza é manual.
  */
-@SpringBootTest(properties = "carhub.admin.token=token-de-teste")
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("seed")
 @Import({PostgresTestConfig.class, FipeSyncIT.FakeApi.class})
 class FipeSyncIT {
 
-    static final String TOKEN = "token-de-teste";
+    static final String TOKEN = TestTokens.ADMIN;
 
     /** API de mentira: meses e preços inventados, controlados pelo teste. */
     static class FakeFipe implements FipeGateway {
@@ -194,7 +195,7 @@ class FipeSyncIT {
         setCode(bmw, "001234-5");
         setCode(passat, "001234-5"); // um código FIPE pode cobrir mais de uma versão nossa
 
-        assertThat(mvc.post().uri("/api/admin/versions/{id}/fipe/sync", bmw).header("X-Admin-Token", TOKEN))
+        assertThat(mvc.post().uri("/api/admin/versions/{id}/fipe/sync", bmw).header("Authorization", TOKEN))
                 .hasStatusOk().bodyJson()
                 .hasPathSatisfying("$.status", v -> v.assertThat().isEqualTo("OK"));
         sync.syncNow(passat);
@@ -206,7 +207,7 @@ class FipeSyncIT {
                   {"fipeCode": "001234-5", "year": 2001, "month": "2025-11", "price": 100},
                   {"fipeCode": "001234-5", "year": 1999, "month": "nov/25", "price": 100}
                 ]}""";
-        assertThat(mvc.post().uri("/api/admin/fipe/prices").header("X-Admin-Token", TOKEN)
+        assertThat(mvc.post().uri("/api/admin/fipe/prices").header("Authorization", TOKEN)
                 .contentType(MediaType.APPLICATION_JSON).content(body))
                 .hasStatusOk().bodyJson()
                 .hasPathSatisfying("$.saved", v -> v.assertThat().isEqualTo(1))
@@ -223,19 +224,19 @@ class FipeSyncIT {
     @Test
     void adminEndpointsNeedTokenAndHistoryIsPublic() {
         assertThat(mvc.post().uri("/api/admin/fipe/sync")).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(mvc.get().uri("/api/admin/fipe").header("X-Admin-Token", TOKEN)).hasStatusOk().bodyJson()
+        assertThat(mvc.get().uri("/api/admin/fipe").header("Authorization", TOKEN)).hasStatusOk().bodyJson()
                 .hasPathSatisfying("$.enabled", v -> v.assertThat().isEqualTo(false));
         assertThat(mvc.get().uri("/api/versions/{id}/fipe-history", bmw)).hasStatusOk().bodyJson()
                 .hasPathSatisfying("$.points", v -> v.assertThat().asArray().isEmpty());
         assertThat(mvc.get().uri("/api/versions/999999/fipe-history")).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(mvc.post().uri("/api/admin/versions/{id}/fipe/sync", bmw).header("X-Admin-Token", TOKEN))
+        assertThat(mvc.post().uri("/api/admin/versions/{id}/fipe/sync", bmw).header("Authorization", TOKEN))
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     // ---------------------------------------------------------------------------------------------
 
     private void importPrice(String code, int year, String month, String price) {
-        assertThat(mvc.post().uri("/api/admin/fipe/prices").header("X-Admin-Token", TOKEN)
+        assertThat(mvc.post().uri("/api/admin/fipe/prices").header("Authorization", TOKEN)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"prices\":[{\"fipeCode\":\"%s\",\"year\":%d,\"month\":\"%s\",\"price\":%s}]}"
                         .formatted(code, year, month, price)))

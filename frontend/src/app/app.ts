@@ -5,10 +5,12 @@ import { filter, map } from 'rxjs';
 import { CompareStore } from './core/compare.store';
 import { ThemeService } from './core/theme.service';
 import { CompareTray } from './features/compare/compare-tray';
+import { AuthService } from './core/auth/auth.service';
+import { UserMenu } from './shared/ui/user-menu';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, CompareTray],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CompareTray, UserMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="sticky top-0 z-40 border-b border-line/70 bg-bg/80 backdrop-blur-xl">
@@ -36,6 +38,14 @@ import { CompareTray } from './features/compare/compare-tray';
         </a>
 
         <div class="flex-1"></div>
+
+        @if (auth.ready()) {
+          @if (auth.loggedIn()) {
+            <app-user-menu />
+          } @else {
+            <a routerLink="/entrar" class="btn-ghost h-9 px-2.5 text-sm sm:px-3">Entrar</a>
+          }
+        }
 
         <button type="button" class="btn-ghost size-9 shrink-0 p-0" (click)="theme.toggle()"
                 [attr.aria-label]="theme.theme() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'">
@@ -72,6 +82,7 @@ import { CompareTray } from './features/compare/compare-tray';
 export class App {
   protected readonly theme = inject(ThemeService);
   protected readonly compare = inject(CompareStore);
+  protected readonly auth = inject(AuthService);
 
   private readonly router = inject(Router);
   /** A bandeja some onde atrapalha: no próprio comparativo e no admin (barra de salvar). */

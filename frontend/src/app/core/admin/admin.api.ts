@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
+import { HttpClient, HttpEventType } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { filter, firstValueFrom, map, tap } from 'rxjs';
 import { BodyType, Brand, CarModel, Consumption, Fuel, Origin, VersionDetail } from '../api/catalog.models';
@@ -84,23 +84,9 @@ export interface FipePriceReport {
   errors: { index: number; message: string }[];
 }
 
-export interface ApiProblem {
-  title: string;
-  detail: string;
-  /** "engine.powerCv" → mensagem. */
-  fields: Record<string, string>;
-}
 
-export function toProblem(e: unknown): ApiProblem {
-  if (e instanceof HttpErrorResponse) {
-    if (e.status === 401) return { title: 'Sessão expirada', detail: 'Entre de novo com o token.', fields: {} };
-    const body = e.error ?? {};
-    const fields: Record<string, string> = {};
-    for (const err of body.errors ?? []) fields[err.field] = err.message;
-    return { title: body.title ?? 'Erro', detail: body.detail ?? 'Não deu para salvar.', fields };
-  }
-  return { title: 'Erro', detail: 'Não deu para falar com o servidor.', fields: {} };
-}
+export { toProblem } from '../api/problem';
+export type { ApiProblem } from '../api/problem';
 
 /** Escrita do catálogo (leitura usa os endpoints públicos do CatalogApi). */
 @Injectable({ providedIn: 'root' })

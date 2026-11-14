@@ -9,7 +9,7 @@ export const MAX_INPUT_BYTES = 30 * 1024 * 1024;
 
 export class ImagePrepError extends Error {}
 
-export async function prepareImage(file: File, maxWidth = 1600, quality = 0.88): Promise<Blob> {
+export async function prepareImage(file: File, maxWidth = 1600, quality = 0.88, minWidth = 400): Promise<Blob> {
   if (!ACCEPTED.includes(file.type)) {
     throw new ImagePrepError('Use uma foto JPG, PNG ou WebP.');
   }
@@ -25,8 +25,8 @@ export async function prepareImage(file: File, maxWidth = 1600, quality = 0.88):
   }
 
   try {
-    if (bitmap.width < 400) {
-      throw new ImagePrepError('A foto precisa ter pelo menos 400 px de largura.');
+    if (bitmap.width < minWidth) {
+      throw new ImagePrepError(`A foto precisa ter pelo menos ${minWidth} px de largura.`);
     }
     const scale = Math.min(1, maxWidth / bitmap.width);
     const w = Math.round(bitmap.width * scale);

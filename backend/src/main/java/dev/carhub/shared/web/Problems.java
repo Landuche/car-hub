@@ -18,6 +18,14 @@ public final class Problems {
         return of(HttpStatus.CONFLICT, "Já existe", detail);
     }
 
+    public static ErrorResponseException unauthorized(String detail) {
+        return of(HttpStatus.UNAUTHORIZED, "Não autenticado", detail);
+    }
+
+    public static ErrorResponseException tooManyRequests(String detail) {
+        return of(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas", detail);
+    }
+
     private static ErrorResponseException of(HttpStatus status, String title, String detail) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(status, detail);
         pd.setTitle(title);
