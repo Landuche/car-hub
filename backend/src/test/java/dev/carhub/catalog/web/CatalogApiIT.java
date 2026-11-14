@@ -53,6 +53,18 @@ class CatalogApiIT {
     }
 
     @Test
+    void pagesNeverRepeatOrSkipVersionsWithTheSameYear() throws Exception {
+        // BMW e Passat são 1999: sem desempate, a ordem entre páginas não é garantida.
+        var seen = new java.util.ArrayList<Number>();
+        for (int page = 0; page < 3; page++) {
+            var body = mvc.get().uri("/api/versions?size=1&page={p}", page).exchange()
+                    .getResponse().getContentAsString(StandardCharsets.UTF_8);
+            seen.add(JsonPath.<Number>read(body, "$.content[0].id"));
+        }
+        assertThat(seen).doesNotHaveDuplicates().hasSize(3);
+    }
+
+    @Test
     void filtersByModel() throws Exception {
         Long passat = firstIdFor("passat");
         var detail = mvc.get().uri("/api/versions/{id}", passat).exchange().getResponse().getContentAsString(StandardCharsets.UTF_8);

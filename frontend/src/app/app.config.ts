@@ -12,7 +12,8 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       withViewTransitions(),
-      withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
+      // 'enabled': voltar restaura a posição (a home recupera a lista da rolagem infinita); navegar vai ao topo.
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
     ),
   ],
 };

@@ -63,8 +63,8 @@
 </section>
 
 <!-- Comparativo em destaque (só na vitrine, sem filtros) -->
-@if (!hasFilters() && !filter().page && results.hasValue()) {
-  <div class="pb-10"><app-featured-compare [versions]="results.value().content" /></div>
+@if (!hasFilters() && items().length) {
+  <div class="pb-10"><app-featured-compare [versions]="items().slice(0, 12)" /></div>
 }
 
 <!-- Filtros -->
@@ -112,14 +112,14 @@
   </div>
 </section>
 
-<!-- Resultados -->
+<!-- Resultados (rolagem infinita) -->
 <section class="pt-8" aria-live="polite">
   <div class="mb-6 flex items-end justify-between gap-4">
     <p class="text-sm text-ink-2">
       <span class="display mr-2 block text-3xl text-ink sm:text-4xl">O catálogo</span>
-      @if (results.hasValue()) {
-        <span class="num font-medium text-ink">{{ results.value().page.totalElements }}</span>
-        {{ results.value().page.totalElements === 1 ? 'versão' : 'versões' }}
+      @if (total() !== null) {
+        <span class="num font-medium text-ink">{{ total() }}</span>
+        {{ total() === 1 ? 'versão' : 'versões' }}
         @if (filter().q) { para “{{ filter().q }}” }
       }
     </p>
@@ -128,40 +128,59 @@
     }
   </div>
 
-  @if (results.error()) {
+  @if (results.error() && !items().length) {
     <div class="card flex flex-col items-center gap-3 px-6 py-14 text-center">
       <p class="font-medium">Não foi possível carregar o catálogo.</p>
       <p class="text-sm text-ink-2">Verifique se a API está no ar e tente de novo.</p>
       <button type="button" class="btn-primary mt-2" (click)="results.reload()">Tentar de novo</button>
     </div>
-  } @else if (results.hasValue() && results.value().content.length === 0) {
+  } @else if (!loadingFirst() && total() === 0) {
     <div class="card flex flex-col items-center gap-2 px-6 py-14 text-center">
       <p class="font-medium">Nenhuma versão encontrada.</p>
       <p class="text-sm text-ink-2">Tente outro termo ou remova algum filtro.</p>
     </div>
-  } @else if (results.hasValue()) {
-    <div class="grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3" [class.opacity-60]="results.isLoading()">
-      @for (v of results.value().content; track v.id) {
+  } @else if (items().length) {
+    <div class="grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3" [class.opacity-60]="loadingFirst()">
+      @for (v of items(); track v.id) {
         <app-version-card [version]="v" />
+      }
+      @if (loadingMore()) {
+        @for (s of skeletons.slice(0, 3); track s) {
+          <ng-container *ngTemplateOutlet="skeleton" />
+        }
       }
     </div>
 
-    @if (results.value().page.totalPages > 1) {
-      @let pg = results.value().page;
-      <nav class="mt-8 flex items-center justify-center gap-2" aria-label="Paginação">
-        <button type="button" class="btn-ghost" [disabled]="pg.number === 0" (click)="set({ page: pg.number - 1 })">Anterior</button>
-        <span class="num text-sm text-ink-2">{{ pg.number + 1 }} / {{ pg.totalPages }}</span>
-        <button type="button" class="btn-ghost" [disabled]="pg.number + 1 >= pg.totalPages" (click)="set({ page: pg.number + 1 })">Próxima</button>
-      </nav>
+    <!-- Chegou perto daqui → carrega mais -->
+    <div #sentinel class="h-px" aria-hidden="true"></div>
+
+    @if (results.error()) {
+      <div class="mt-8 flex justify-center">
+        <button type="button" class="btn-ghost border border-line" (click)="results.reload()">Falhou ao carregar mais. Tentar de novo</button>
+      </div>
+    } @else if (hasMore() && !loadingMore()) {
+      <div class="mt-8 flex justify-center">
+        <button type="button" class="btn-ghost border border-line" (click)="loadMore()">Carregar mais</button>
+      </div>
+    } @else if (!hasMore() && items().length > 12) {
+      <p class="kicker mt-10 text-center">Fim do catálogo · {{ items().length }} versões</p>
     }
   } @else {
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
       @for (s of skeletons; track s) {
-        <div>
-          <div class="aspect-[4/3] animate-pulse rounded-2xl bg-surface-2"></div>
-          <div class="mt-3 h-4 w-1/2 animate-pulse rounded bg-surface-2"></div>
-        </div>
+        <ng-container *ngTemplateOutlet="skeleton" />
       }
     </div>
   }
 </section>
+
+<ng-template #skeleton>
+  <div class="card overflow-hidden" aria-hidden="true">
+    <div class="aspect-[16/10] animate-pulse bg-surface-2"></div>
+    <div class="space-y-2.5 p-4">
+      <div class="h-3 w-16 animate-pulse rounded bg-surface-2"></div>
+      <div class="h-4 w-3/4 animate-pulse rounded bg-surface-2"></div>
+      <div class="h-5 w-1/2 animate-pulse rounded bg-surface-2"></div>
+    </div>
+  </div>
+</ng-template>

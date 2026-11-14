@@ -17,7 +17,9 @@ import dev.carhub.catalog.web.CatalogDtos.VersionDetail;
 import dev.carhub.catalog.web.CatalogDtos.VersionSummary;
 import dev.carhub.shared.web.NotFoundException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,7 +48,11 @@ public class CatalogQueryService {
     }
 
     public Page<VersionSummary> search(VersionSpecs.Filter filter, Pageable pageable) {
-        Page<Version> page = versions.findAll(VersionSpecs.matching(filter), pageable);
+        // Desempate estável (id): sem ele, carros com o mesmo ano trocam de lugar entre
+        // páginas e a rolagem infinita repete uns e pula outros.
+        Pageable stable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                pageable.getSort().and(Sort.by(Sort.Direction.DESC, "id")));
+        Page<Version> page = versions.findAll(VersionSpecs.matching(filter), stable);
         List<Long> ids = page.map(Version::getId).toList();
         Map<Long, Latest> prices = fipe.latest(ids);
         var specs = keySpecs.of(ids);
