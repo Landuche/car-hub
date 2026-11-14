@@ -39,6 +39,7 @@ export class SearchPage {
     return {
       q: p.get('q') ?? '',
       brand: int('brand'),
+      model: int('model'),
       body: (BODIES as string[]).includes(p.get('body') ?? '') ? (p.get('body') as BodyType) : null,
       fuel: (FUELS as string[]).includes(p.get('fuel') ?? '') ? (p.get('fuel') as Fuel) : null,
       yearFrom: int('yearFrom'),
@@ -50,10 +51,12 @@ export class SearchPage {
 
   protected readonly results = this.api.search(this.filter);
   protected readonly brands = this.api.brands();
+  /** Modelos da marca escolhida (o select de modelo só aparece com marca). */
+  protected readonly models = this.api.models(() => this.filter().brand ?? undefined);
 
   protected readonly hasFilters = computed(() => {
     const f = this.filter();
-    return !!(f.q || f.brand || f.body || f.fuel || f.yearFrom || f.yearTo);
+    return !!(f.q || f.brand || f.model || f.body || f.fuel || f.yearFrom || f.yearTo);
   });
 
   // ---- caixa de busca com sugestões --------------------------------------

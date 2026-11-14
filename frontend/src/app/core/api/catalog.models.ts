@@ -121,6 +121,7 @@ export interface Comparison {
 export interface SearchFilter {
   q?: string;
   brand?: number | null;
+  model?: number | null;
   body?: BodyType | null;
   yearFrom?: number | null;
   yearTo?: number | null;

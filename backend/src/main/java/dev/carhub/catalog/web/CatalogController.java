@@ -35,12 +35,13 @@ public class CatalogController {
     public Page<VersionSummary> search(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Long brand,
+            @RequestParam(required = false) Long model,
             @RequestParam(required = false) BodyType body,
             @RequestParam(required = false) Integer yearFrom,
             @RequestParam(required = false) Integer yearTo,
             @RequestParam(required = false) Fuel fuel,
             @PageableDefault(sort = "modelYear", direction = Sort.Direction.DESC) Pageable pageable) {
-        return service.search(new VersionSpecs.Filter(q, brand, body, yearFrom, yearTo, fuel), pageable);
+        return service.search(new VersionSpecs.Filter(q, brand, model, body, yearFrom, yearTo, fuel), pageable);
     }
 
     @GetMapping("/versions/{id}")

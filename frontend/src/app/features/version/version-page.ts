@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, numberAttribute } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { CarArt } from '../../shared/ui/car-art';
 import { BODY_LABEL, FUEL_LABEL, ORIGIN_LABEL } from '../../shared/labels';
@@ -26,6 +26,7 @@ export class VersionPage {
 
   private readonly api = inject(CatalogApi);
   private readonly title = inject(Title);
+  private readonly router = inject(Router);
   protected readonly compare = inject(CompareStore);
 
   protected readonly version = this.api.version(() => (Number.isFinite(this.id()) ? this.id() : undefined));
@@ -38,6 +39,40 @@ export class VersionPage {
     return [String(v.year), v.generation, BODY_LABEL[v.model.bodyType], FUEL_LABEL[v.fuel], v.origin ? ORIGIN_LABEL[v.origin] : null]
       .filter((t): t is string => !!t);
   });
+
+  // ---- outras versões do mesmo modelo ----------------------------------------
+  /** Todas as versões ativas do modelo (ano mais novo primeiro). */
+  private readonly modelVersions = this.api.modelVersions(() => this.version.value()?.model.id);
+  protected readonly siblings = computed(() => this.modelVersions.value() ?? []);
+
+  /** Anos do modelo, do mais novo ao mais antigo. */
+  protected readonly years = computed(() =>
+    [...new Set(this.siblings().map((s) => s.year))].map((year) => ({ year })),
+  );
+
+  /** Versões do mesmo ano desta. */
+  protected readonly sameYear = computed(() => {
+    const y = this.version.value()?.year;
+    return this.siblings().filter((s) => s.year === y);
+  });
+
+  /** Troca o ano mantendo o nome da versão quando ela existe nesse ano (GTS 2024 → GTS 2023). */
+  protected pickYear(raw: string): void {
+    const year = +raw;
+    const current = this.version.value();
+    const inYear = this.siblings().filter((s) => s.year === year);
+    const same = inYear.find((s) => s.name.toLowerCase() === current?.name.toLowerCase());
+    const target = same ?? inYear[0];
+    if (target) this.go(target.id);
+  }
+
+  protected go(id: number): void {
+    if (id && id !== this.id()) this.router.navigate(['/versoes', id]);
+  }
+
+  protected value(e: Event): string {
+    return (e.target as HTMLSelectElement).value;
+  }
 
   protected readonly emptySections = computed(() => this.sections().filter((s) => !s.rows.length).map((s) => s.section.title));
 

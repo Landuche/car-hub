@@ -53,6 +53,17 @@ class CatalogApiIT {
     }
 
     @Test
+    void filtersByModel() throws Exception {
+        Long passat = firstIdFor("passat");
+        var detail = mvc.get().uri("/api/versions/{id}", passat).exchange().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        Number modelId = JsonPath.read(detail, "$.model.id");
+        assertThat(mvc.get().uri("/api/versions?model={m}", modelId))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.content[*].model").asArray().containsExactly("Passat");
+    }
+
+    @Test
     void detailReturnsSheetGroupedBySection() throws Exception {
         Long id = firstIdFor("passat");
         assertThat(mvc.get().uri("/api/versions/{id}", id))

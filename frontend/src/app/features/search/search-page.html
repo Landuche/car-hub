@@ -83,12 +83,21 @@
 
   <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
     <select class="field h-9 sm:w-44" aria-label="Marca" [value]="filter().brand ?? ''"
-            (change)="set({ brand: value($event) || null })">
+            (change)="set({ brand: value($event) || null, model: null })">
       <option value="">Todas as marcas</option>
       @for (b of brands.value(); track b.id) {
-        <option [value]="b.id">{{ b.name }}</option>
+        <option [value]="b.id" [selected]="b.id === filter().brand">{{ b.name }}</option>
       }
     </select>
+    @if (filter().brand) {
+      <select class="field h-9 sm:w-44" aria-label="Modelo" [value]="filter().model ?? ''"
+              (change)="set({ model: value($event) || null })">
+        <option value="">Todos os modelos</option>
+        @for (m of models.value(); track m.id) {
+          <option [value]="m.id" [selected]="m.id === filter().model">{{ m.name }}</option>
+        }
+      </select>
+    }
     <select class="field h-9 sm:w-40" aria-label="Combustível" [value]="filter().fuel ?? ''"
             (change)="set({ fuel: value($event) || null })">
       <option value="">Combustível</option>

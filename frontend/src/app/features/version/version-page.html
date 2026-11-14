@@ -12,7 +12,9 @@
     <span aria-hidden="true">/</span>
     <a routerLink="/" [queryParams]="{ brand: v.brand.id }" class="hover:text-ink">{{ v.brand.name }}</a>
     <span aria-hidden="true">/</span>
-    <span class="truncate text-ink-2">{{ v.model.name }} {{ v.name }}</span>
+    <a routerLink="/" [queryParams]="{ brand: v.brand.id, model: v.model.id }" class="shrink-0 hover:text-ink">{{ v.model.name }}</a>
+    <span aria-hidden="true">/</span>
+    <span class="truncate text-ink-2">{{ v.name }} <span class="num">{{ v.year }}</span></span>
   </nav>
 
   <!-- Cabeçalho -->
@@ -34,7 +36,31 @@
         @if (v.origin) { <span class="chip">{{ origin[v.origin] }}</span> }
       </div>
 
-      <dl class="mt-6 grid grid-cols-2 gap-3">
+      <!-- Outras versões do mesmo modelo -->
+      @if (siblings().length > 1) {
+        <div class="mt-6 grid grid-cols-[minmax(0,2fr)_minmax(0,5fr)] gap-3">
+          <label>
+            <span class="mb-1 block text-xs text-ink-3">Ano</span>
+            <select class="field num h-10" aria-label="Ano-modelo" (change)="pickYear(value($event))">
+              @for (y of years(); track y.year) {
+                <option [value]="y.year" [selected]="y.year === v.year">{{ y.year }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span class="mb-1 block text-xs text-ink-3">
+              Versão@if (sameYear().length > 1) { <span class="num">· {{ sameYear().length }} em {{ v.year }}</span> }
+            </span>
+            <select class="field h-10" aria-label="Versão" (change)="go(+value($event))" [disabled]="sameYear().length < 2">
+              @for (s of sameYear(); track s.id) {
+                <option [value]="s.id" [selected]="s.id === v.id">{{ s.name }}</option>
+              }
+            </select>
+          </label>
+        </div>
+      }
+
+      <dl class="mt-3 grid grid-cols-2 gap-3" [class.mt-6]="siblings().length < 2">
         <div class="card p-4">
           <dt class="text-xs text-ink-3">Preço FIPE</dt>
           <dd class="num mt-1 text-2xl font-semibold">

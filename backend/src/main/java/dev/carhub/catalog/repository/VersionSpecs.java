@@ -26,7 +26,7 @@ public final class VersionSpecs {
     private VersionSpecs() {
     }
 
-    public record Filter(String q, Long brandId, BodyType body, Integer yearFrom, Integer yearTo, Fuel fuel) {
+    public record Filter(String q, Long brandId, Long modelId, BodyType body, Integer yearFrom, Integer yearTo, Fuel fuel) {
     }
 
     @SuppressWarnings("unchecked")
@@ -66,6 +66,9 @@ public final class VersionSpecs {
             }
             if (f.brandId() != null) {
                 and.add(cb.equal(brand.get("id"), f.brandId()));
+            }
+            if (f.modelId() != null) {
+                and.add(cb.equal(model.get("id"), f.modelId()));
             }
             if (f.body() != null) {
                 and.add(cb.equal(model.get("bodyType"), f.body()));
