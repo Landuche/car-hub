@@ -10,46 +10,52 @@ import dev.carhub.shared.web.Problems;
 import dev.carhub.user.UserRepository;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
 @Transactional
 public class ReviewService {
 
-    public static final int MIN_TEXT = 20;
     public static final int MAX_TEXT = 2000;
     public static final int MAX_PAGE = 50;
 
+    /**
+     * @param scores nota de 0 a 10 por critério; critério ausente = "não sei". Pelo menos {@link Criterion#MIN_RATED}.
+     * @param text   opcional
+     */
     public record ReviewInput(
-            @NotNull(message = "escolha uma nota") @Min(value = 0, message = "de 0 a 10") @Max(value = 10, message = "de 0 a 10") Integer score,
-            @NotBlank(message = "escreva a sua opinião") @Size(max = MAX_TEXT, message = "até 2.000 caracteres") String text,
+            @NotNull(message = "dê nota para pelo menos 3 critérios")
+            Map<Criterion, @Min(value = 0, message = "de 0 a 10") @Max(value = 10, message = "de 0 a 10") Integer> scores,
+            @Size(max = MAX_TEXT, message = "até 2.000 caracteres") String text,
             boolean owned
     ) {
     }
 
-    /** O que as telas recebem. {@code edited}: mexeu depois de publicar. */
-    public record Review(Long id, Author author, ReviewedVersion version, int score, String text, boolean owned,
-                         Instant createdAt, boolean edited) {
+    /** O que as telas recebem. {@code overall}: média dos critérios. {@code edited}: mexeu depois de publicar. */
+    public record Review(Long id, Author author, ReviewedVersion version, BigDecimal overall,
+                         Map<Criterion, Integer> scores, String text, boolean owned, Instant createdAt, boolean edited) {
         static Review of(ReviewRow r) {
-            return new Review(r.id(), r.author(), r.version(), r.score(), r.text(), r.owned(), r.createdAt(),
-                    r.updatedAt().isAfter(r.createdAt().plusSeconds(60)));
+            return new Review(r.id(), r.author(), r.version(), r.overall(), r.scores(), r.text(), r.owned(),
+                    r.createdAt(), r.updatedAt().isAfter(r.createdAt().plusSeconds(60)));
         }
     }
 
     public record ReviewPage(List<Review> items, long total, int page, int size, boolean hasMore) {
     }
 
-    /** Resumo da versão: média (uma casa), quantidade e quantas em cada nota de 0 a 10. */
-    public record Summary(BigDecimal average, int count, int[] distribution) {
+    /** Resumo da versão: média geral, quantidade, distribuição (0 a 10) e média de cada critério. */
+    public record Summary(BigDecimal average, int count, int[] distribution, Map<Criterion, BigDecimal> criteria) {
     }
 
     private final ReviewStore store;
@@ -87,7 +93,7 @@ public class ReviewService {
         activeVersion(versionId);
         var stats = store.stats(List.of(versionId)).get(versionId);
         return new Summary(stats == null ? null : stats.average(), stats == null ? 0 : stats.count(),
-                store.distribution(versionId));
+                store.distribution(versionId), store.criteria(List.of(versionId)).getOrDefault(versionId, Map.of()));
     }
 
     @Transactional(readOnly = true)
@@ -98,12 +104,22 @@ public class ReviewService {
 
     public Review save(long userId, long versionId, ReviewInput in) {
         activeVersion(versionId);
-        String text = in.text().strip();
-        if (text.length() < MIN_TEXT) {
-            throw Problems.badRequest("Texto curto demais",
-                    "Conte um pouco mais: pelo menos " + MIN_TEXT + " caracteres.");
+        Map<Criterion, Integer> scores = new EnumMap<>(Criterion.class);
+        if (in.scores() != null) {
+            in.scores().forEach((c, v) -> {
+                if (c != null && v != null) {
+                    scores.put(c, v);
+                }
+            });
         }
-        store.upsert(userId, versionId, in.score(), text, in.owned());
+        if (scores.size() < Criterion.MIN_RATED) {
+            throw Problems.badRequest("Poucas notas",
+                    "Dê nota para pelo menos " + Criterion.MIN_RATED + " critérios (os outros podem ficar em \"não sei\").");
+        }
+        String text = in.text() == null || in.text().isBlank() ? null : in.text().strip();
+        BigDecimal overall = BigDecimal.valueOf(scores.values().stream().mapToInt(Integer::intValue).sum())
+                .divide(BigDecimal.valueOf(scores.size()), 1, RoundingMode.HALF_UP);
+        store.upsert(userId, versionId, overall, scores, text, in.owned());
         return store.mine(userId, versionId).map(Review::of).orElseThrow();
     }
 

@@ -52,10 +52,17 @@ class ReviewApiIT {
                 """).param("n", name).param("s", slug).param("e", slug + "@exemplo.dev").query(Long.class).single();
     }
 
+    /** Mesma nota em três critérios: a nota geral fica igual a ela. */
     private MvcTestResult review(String token, long version, int score, String text, boolean owned) {
+        return put(token, version, "{\"PERFORMANCE\":%d,\"COMFORT\":%d,\"VALUE\":%d}".formatted(score, score, score),
+                text, owned);
+    }
+
+    private MvcTestResult put(String token, long version, String scoresJson, String text, boolean owned) {
+        String t = text == null ? "null" : "\"" + text + "\"";
         return mvc.put().uri("/api/me/reviews/{v}", version).header("Authorization", token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"score\":%d,\"text\":\"%s\",\"owned\":%s}".formatted(score, text, owned)).exchange();
+                .content("{\"scores\":%s,\"text\":%s,\"owned\":%s}".formatted(scoresJson, t, owned)).exchange();
     }
 
     static final String LONG_TEXT = "Motor liso, câmbio macio e consumo honesto na estrada.";
@@ -83,7 +90,27 @@ class ReviewApiIT {
 
         assertThat(mvc.get().uri("/api/users/ana/reviews")).hasStatusOk().bodyJson()
                 .hasPathSatisfying("$.items[0].version.model", v -> v.assertThat().isEqualTo("Série 3"))
-                .hasPathSatisfying("$.items[0].score", v -> v.assertThat().isEqualTo(8));
+                .hasPathSatisfying("$.items[0].overall", v -> v.assertThat().isEqualTo(8.0));
+    }
+
+    @Test
+    void overallIsTheMeanOfTheRatedCriteriaAndTextIsOptional() {
+        assertThat(put(ana, bmw, "{\"ECONOMY\":9,\"COMFORT\":8,\"MAINTENANCE\":4,\"VALUE\":null}", null, true))
+                .hasStatusOk().bodyJson()
+                .hasPathSatisfying("$.overall", v -> v.assertThat().isEqualTo(7.0))
+                .hasPathSatisfying("$.scores.ECONOMY", v -> v.assertThat().isEqualTo(9))
+                .doesNotHavePath("$.scores.VALUE")
+                .hasPathSatisfying("$.text", v -> v.assertThat().isNull());
+        put(rui, bmw, "{\"ECONOMY\":6,\"COMFORT\":5,\"SPACE\":7}", "", false);
+
+        // média por critério só entre quem avaliou aquele critério
+        assertThat(mvc.get().uri("/api/versions/{v}", bmw)).hasStatusOk().bodyJson()
+                .hasPathSatisfying("$.ratingCriteria.ECONOMY", v -> v.assertThat().isEqualTo(7.5))
+                .hasPathSatisfying("$.ratingCriteria.MAINTENANCE", v -> v.assertThat().isEqualTo(4.0))
+                .hasPathSatisfying("$.ratingCriteria.SPACE", v -> v.assertThat().isEqualTo(7.0))
+                .doesNotHavePath("$.ratingCriteria.FINISH");
+        assertThat(mvc.get().uri("/api/versions/{v}/reviews/summary", bmw)).hasStatusOk().bodyJson()
+                .hasPathSatisfying("$.criteria.COMFORT", v -> v.assertThat().isEqualTo(6.5));
     }
 
     @Test
@@ -91,15 +118,17 @@ class ReviewApiIT {
         review(ana, bmw, 9, LONG_TEXT, true);
         review(ana, passat, 6, LONG_TEXT, true);
         assertThat(mvc.get().uri("/api/compare?ids={a},{b}", bmw, passat)).hasStatusOk().bodyJson()
-                .hasPathSatisfying("$.marks['rating.average']", v -> v.assertThat().asArray().containsExactly("BEST", "WORST"));
+                .hasPathSatisfying("$.marks['rating.average']", v -> v.assertThat().asArray().containsExactly("BEST", "WORST"))
+                .hasPathSatisfying("$.marks['rating.COMFORT']", v -> v.assertThat().asArray().containsExactly("BEST", "WORST"));
     }
 
     @Test
     void validatesScoreAndText() {
-        assertThat(review(ana, bmw, 11, LONG_TEXT, false)).hasStatus(HttpStatus.BAD_REQUEST).bodyJson()
-                .hasPathSatisfying("$.errors[0].field", v -> v.assertThat().isEqualTo("score"));
-        // espaços não contam para o mínimo de 20 caracteres
-        assertThat(review(ana, bmw, 7, "   curto demais          ", false)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(review(ana, bmw, 11, LONG_TEXT, false)).hasStatus(HttpStatus.BAD_REQUEST);
+        // menos de 3 critérios
+        assertThat(put(ana, bmw, "{\"ECONOMY\":8,\"COMFORT\":7}", LONG_TEXT, false)).hasStatus(HttpStatus.BAD_REQUEST);
+        // critério que não existe
+        assertThat(put(ana, bmw, "{\"ECONOMY\":8,\"COMFORT\":7,\"COR\":9}", LONG_TEXT, false)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(review(ana, 999_999, 7, LONG_TEXT, false)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -116,7 +145,7 @@ class ReviewApiIT {
     @Test
     void writingNeedsLoginAndModerationNeedsAdmin() throws Exception {
         assertThat(mvc.put().uri("/api/me/reviews/{v}", bmw).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"score\":7,\"text\":\"" + LONG_TEXT + "\"}")).hasStatus(HttpStatus.UNAUTHORIZED);
+                .content("{\"scores\":{\"ECONOMY\":7,\"COMFORT\":7,\"VALUE\":7}}")).hasStatus(HttpStatus.UNAUTHORIZED);
 
         long id = ((Number) com.jayway.jsonpath.JsonPath.read(
                 review(rui, bmw, 2, LONG_TEXT, false).getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8),

@@ -16,10 +16,12 @@ import dev.carhub.catalog.domain.sheet.SheetSections.Drive;
 import dev.carhub.catalog.domain.sheet.SheetSections.Engine;
 import dev.carhub.catalog.domain.sheet.SheetSections.Performance;
 import dev.carhub.fipe.FipeQueryService.Latest;
+import dev.carhub.review.Criterion;
 import dev.carhub.review.ReviewStore.Stats;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Contratos da API pública do catálogo.
@@ -110,15 +112,19 @@ public final class CatalogDtos {
             /** Mês de referência do preço FIPE ("2026-11"). */
             String fipeMonth,
             Double ratingAverage,
-            int ratingCount
+            int ratingCount,
+            /** Média de cada critério da avaliação (só os que alguém avaliou). */
+            Map<Criterion, BigDecimal> ratingCriteria
     ) {
-        static VersionDetail of(Version v, SheetDto sheet, DerivedMetrics metrics, Latest fipe, Stats rating) {
+        static VersionDetail of(Version v, SheetDto sheet, DerivedMetrics metrics, Latest fipe, Stats rating,
+                                Map<Criterion, BigDecimal> criteria) {
             CarModel m = v.getModel();
             return new VersionDetail(v.getId(), BrandDto.of(m.getBrand()), ModelDto.of(m), v.getName(), v.getSlug(),
                     v.getModelYear(), v.getGeneration(), v.getFuel(), v.getOrigin(),
                     v.getFipeCode(), Media.url(v.getMainPhoto()), sheet, metrics,
                     fipe == null ? null : fipe.priceCents(), fipe == null ? null : fipe.month(),
-                    rating == null ? null : rating.average().doubleValue(), rating == null ? 0 : rating.count());
+                    rating == null ? null : rating.average().doubleValue(), rating == null ? 0 : rating.count(),
+                    criteria == null ? Map.of() : criteria);
         }
     }
 

@@ -70,7 +70,7 @@ public class CatalogQueryService {
                 .orElseThrow(() -> new NotFoundException("Versão " + id + " não encontrada"));
         var sheet = sheets.findById(id).orElseGet(() -> TechnicalSheet.emptyFor(version));
         return VersionDetail.of(version, SheetDto.of(sheet), sheet.metrics(), fipe.latest(id).orElse(null),
-                reviews.stats(List.of(id)).get(id));
+                reviews.stats(List.of(id)).get(id), reviews.criteria(List.of(id)).get(id));
     }
 
     public List<BrandDto> brands() {

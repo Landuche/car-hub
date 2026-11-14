@@ -4,6 +4,7 @@ import dev.carhub.catalog.domain.sheet.DerivedMetrics.ConsumptionPick;
 import dev.carhub.catalog.domain.sheet.DerivedMetrics.RangeFigure;
 import dev.carhub.catalog.web.CatalogDtos.VersionDetail;
 import dev.carhub.compare.Marker.Direction;
+import dev.carhub.review.Criterion;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -35,7 +36,7 @@ final class CompareAttributes {
         }
     }
 
-    static final List<Attribute> ALL = List.of(
+    static final List<Attribute> ALL = java.util.stream.Stream.concat(java.util.stream.Stream.of(
             new Attribute("fipe.price", LOWER_IS_BETTER, s -> dec(s.fipePriceCents())),
             new Attribute("rating.average", HIGHER_IS_BETTER, s -> dec(s.ratingAverage())),
 
@@ -64,7 +65,13 @@ final class CompareAttributes {
             new Attribute("metrics.weightToTorqueKgPerKgfm", LOWER_IS_BETTER, s -> s.metrics().weightToTorqueKgPerKgfm()),
             new Attribute("metrics.specificPowerCvPerL", HIGHER_IS_BETTER, s -> s.metrics().specificPowerCvPerL()),
             new Attribute("metrics.specificTorqueKgfmPerL", HIGHER_IS_BETTER, s -> s.metrics().specificTorqueKgfmPerL())
-    );
+    ), criteria()).toList();
+
+    /** Uma linha por critério da avaliação ("rating.ECONOMY"): maior média é melhor. */
+    private static java.util.stream.Stream<Attribute> criteria() {
+        return java.util.Arrays.stream(Criterion.values())
+                .map(c -> new Attribute("rating." + c.name(), HIGHER_IS_BETTER, s -> s.ratingCriteria().get(c)));
+    }
 
     private static BigDecimal bestRange(VersionDetail s, Function<RangeFigure, Integer> situation) {
         return s.metrics().range().stream().map(situation).filter(Objects::nonNull)

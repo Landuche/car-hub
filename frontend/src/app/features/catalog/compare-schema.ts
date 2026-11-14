@@ -2,6 +2,7 @@ import { ConsumptionPick, DerivedMetrics, Mark, RangeFigure, VersionDetail } fro
 import { ENERGY_LABEL } from '../../shared/labels';
 import { money, monthLabel, num, smartNum } from '../../shared/format';
 import { SHEET_SCHEMA } from './sheet-schema';
+import { CRITERIA, Criterion } from '../../core/api/reviews.api';
 
 /** Uma célula do comparativo: número/texto, unidade e uma nota opcional ("gasolina"). */
 export interface Cell {
@@ -75,20 +76,34 @@ export const PRICE_ROWS: CompareRow[] = [
         ? null
         : { text: money(v.fipePriceCents), note: v.fipeMonth ? monthLabel(v.fipeMonth) : undefined },
   },
+];
+
+/** Opinião dos donos: nota geral e a média de cada critério (0 a 10). */
+export const OWNER_ROWS: CompareRow[] = [
   {
     key: 'rating.average',
-    label: 'Nota dos donos',
+    label: 'Nota geral',
     hint: 'Média das avaliações.',
     value: (v) =>
       v.ratingAverage === null
         ? null
         : { text: num(v.ratingAverage, 1), unit: '/10', note: `${v.ratingCount} ${v.ratingCount === 1 ? 'avaliação' : 'avaliações'}` },
   },
+  ...CRITERIA.map<CompareRow>((c) => ({
+    key: `rating.${c.key}`,
+    label: c.label,
+    hint: c.hint,
+    value: (v) => {
+      const x = v.ratingCriteria?.[c.key];
+      return x == null ? null : { text: num(x, 1), unit: '/10' };
+    },
+  })),
 ];
 
 /** Seções do comparativo: preço, a ficha (mesmo SHEET_SCHEMA da versão), consumo e métricas. */
 export const COMPARE_SCHEMA: CompareSection[] = [
-  { id: 'price', title: 'Preço e donos', rows: PRICE_ROWS },
+  { id: 'price', title: 'Preço', rows: PRICE_ROWS },
+  { id: 'owners', title: 'Opinião dos donos', rows: OWNER_ROWS },
   ...SHEET_SCHEMA.filter((s) => !s.dynamicRows).map((s) => ({
     id: s.id,
     title: s.title,
@@ -183,6 +198,7 @@ export function numericOf(key: string, v: VersionDetail): number | null {
       return all.length ? Math.max(...all) : null;
     }
   }
+  if (key.startsWith('rating.')) return v.ratingCriteria?.[key.slice('rating.'.length) as Criterion] ?? null;
   if (key.startsWith('dimensions.')) return n(s.dimensions[key.slice('dimensions.'.length)]);
   if (key.startsWith('metrics.')) return n(v.metrics[key.slice('metrics.'.length) as keyof DerivedMetrics]);
   return null;

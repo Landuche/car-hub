@@ -1,3 +1,4 @@
+import type { Criterion } from './reviews.api';
 // Espelho dos contratos do backend (dev.carhub.catalog.web.CatalogDtos).
 
 export type BodyType = 'SEDAN' | 'HATCH' | 'SUV' | 'WAGON' | 'COUPE' | 'CONVERTIBLE' | 'PICKUP';
@@ -81,6 +82,8 @@ export interface VersionDetail {
   fipeMonth: string | null;
   ratingAverage: number | null;
   ratingCount: number;
+  /** Média de cada critério da opinião dos donos ("ECONOMY" → 8.2). */
+  ratingCriteria: Partial<Record<Criterion, number>>;
 }
 
 /** Números calculados no backend a partir da ficha (null quando falta entrada). */
