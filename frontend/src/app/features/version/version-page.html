@@ -101,6 +101,13 @@
           </svg>
           @if (inCompare) { No comparativo } @else if (compare.full()) { Comparativo cheio } @else { Adicionar ao comparativo }
         </button>
+        <button type="button" class="btn-ghost border border-line disabled:opacity-50" [disabled]="addingToGarage()"
+                (click)="haveIt()" title="Adicionar à sua garagem">
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 4l9 6.5V20H3zM8 20v-6h8v6" />
+          </svg>
+          {{ addingToGarage() ? 'Adicionando…' : 'Tenho esse carro' }}
+        </button>
         @if (compare.count()) {
           <a routerLink="/comparar" [queryParams]="{ v: compare.ids().join(',') }" class="btn-ghost">
             Ver comparativo <span class="num text-ink-3">{{ compare.count() }}/3</span>

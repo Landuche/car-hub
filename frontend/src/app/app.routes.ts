@@ -41,6 +41,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
   },
   {
+    path: 'garagem/:id',
+    loadComponent: () => import('./features/garage/garage-car-page').then((m) => m.GarageCarPage),
+  },
+  {
     path: 'admin',
     loadComponent: () => import('./features/admin/admin-page').then((m) => m.AdminPage),
     canActivate: [adminGuard],

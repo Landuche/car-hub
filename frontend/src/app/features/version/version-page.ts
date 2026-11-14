@@ -1,8 +1,10 @@
 import { ok } from '../../shared/resource';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, numberAttribute } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, numberAttribute, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { CatalogApi } from '../../core/api/catalog.api';
+import { GarageApi } from '../../core/api/garage.api';
+import { AuthService } from '../../core/auth/auth.service';
 import { CarArt } from '../../shared/ui/car-art';
 import { BODY_LABEL, FUEL_LABEL, ORIGIN_LABEL } from '../../shared/labels';
 import { money, monthLabel, num, pct } from '../../shared/format';
@@ -130,6 +132,28 @@ export class VersionPage {
       .map((row) => ({ row, cell: row.value(v) }))
       .filter((d) => d.cell !== null);
   });
+
+  // ---- garagem -----------------------------------------------------------------
+  private readonly auth = inject(AuthService);
+  private readonly garage = inject(GarageApi);
+  protected readonly addingToGarage = signal(false);
+
+  /** Logado: põe na garagem e abre o carro para colocar fotos e a história. Senão, entrar e voltar. */
+  protected async haveIt(): Promise<void> {
+    const v = ok(this.version);
+    if (!v) return;
+    if (!this.auth.loggedIn()) {
+      this.router.navigate(['/entrar'], { queryParams: { volta: this.router.url } });
+      return;
+    }
+    this.addingToGarage.set(true);
+    try {
+      const car = await this.garage.add(v.id);
+      this.router.navigate(['/garagem', car.id]);
+    } finally {
+      this.addingToGarage.set(false);
+    }
+  }
 
   protected toggleCompare(): void {
     const v = ok(this.version);

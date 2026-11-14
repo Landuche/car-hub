@@ -47,6 +47,28 @@ public class ImageProcessor {
         return new Processed(writeJpeg(scaled), scaled.getWidth(), scaled.getHeight());
     }
 
+    public static final int THUMB_WIDTH = 640;
+
+    /** Foto e miniatura (para cards), lendo a imagem uma vez só. */
+    public record WithThumb(Processed full, Processed thumb) {
+    }
+
+    public WithThumb toJpegWithThumb(byte[] input) {
+        if (!isJpeg(input) && !isPng(input)) {
+            throw invalid("Envie uma foto em JPG ou PNG.");
+        }
+        BufferedImage source = read(input);
+        if (source.getWidth() < MIN_WIDTH) {
+            throw invalid("A foto precisa ter pelo menos " + MIN_WIDTH + " px de largura.");
+        }
+        BufferedImage full = scaleToRgb(source);
+        int tw = Math.min(full.getWidth(), THUMB_WIDTH);
+        int th = Math.max(1, Math.round(full.getHeight() * (tw / (float) full.getWidth())));
+        BufferedImage thumb = draw(full, tw, th);
+        return new WithThumb(new Processed(writeJpeg(full), full.getWidth(), full.getHeight()),
+                new Processed(writeJpeg(thumb), tw, th));
+    }
+
     /** Avatar: recorte quadrado no centro, {@link #AVATAR_SIZE} px, JPEG sem metadados. */
     public Processed toAvatar(byte[] input) {
         if (!isJpeg(input) && !isPng(input)) {
