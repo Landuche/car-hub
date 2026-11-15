@@ -61,3 +61,19 @@ export const ENUM_LABEL: Record<string, string> = {
   HYDRAULIC: 'Hidráulica',
   ELECTRIC: 'Elétrica',
 };
+
+/** Ângulos das fotos (catálogo e garagem), na ordem das galerias. */
+export type PhotoAngle = 'FRONT_34' | 'FRONT' | 'SIDE' | 'REAR_34' | 'REAR' | 'INTERIOR' | 'ENGINE' | 'OTHER';
+
+export const ANGLES: { key: PhotoAngle; label: string }[] = [
+  { key: 'FRONT_34', label: 'Frente 3/4' },
+  { key: 'FRONT', label: 'Frente' },
+  { key: 'SIDE', label: 'Lateral' },
+  { key: 'REAR_34', label: 'Traseira 3/4' },
+  { key: 'REAR', label: 'Traseira' },
+  { key: 'INTERIOR', label: 'Interior' },
+  { key: 'ENGINE', label: 'Motor' },
+  { key: 'OTHER', label: 'Outros' },
+];
+
+export const ANGLE_LABEL = Object.fromEntries(ANGLES.map((a) => [a.key, a.label])) as Record<PhotoAngle, string>;

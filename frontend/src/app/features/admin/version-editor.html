@@ -88,68 +88,93 @@
   </section>
 
   @if (!isNew()) {
-    <!-- Foto principal -->
+    <!-- Fotos por ângulo -->
     @let v = version.value()!;
-    @let pending = pendingPhoto();
     <section class="card mt-6 p-5">
-      <div class="mb-4 flex items-baseline justify-between gap-3">
-        <h3 class="font-display text-lg font-bold tracking-tight [font-stretch:112%]">Foto principal</h3>
-        <span class="text-xs text-ink-3">aparece no card, na ficha e no comparativo</span>
+      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+        <h3 class="font-display text-lg font-bold tracking-tight [font-stretch:112%]">Fotos</h3>
+        <span class="text-xs text-ink-3">a frente 3/4 é a capa (card, ficha e comparativo) · só vão ao salvar</span>
       </div>
 
-      <div class="grid gap-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <label class="group relative block cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed transition"
-               [class.border-accent]="dragging() || pending" [class.border-transparent]="!dragging() && !pending"
-               (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
-          <app-car-art class="aspect-[16/10] rounded-xl" [photoUrl]="previewUrl()"
-                       [label]="v.brand.name + ' ' + v.model.name + ' ' + v.name" [bodyType]="v.model.bodyType" />
-          @if (pending) {
-            <span class="absolute top-3 left-3 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-ink shadow">
-              {{ pending.kind === 'upload' ? 'Nova foto · não salva' : 'Será removida ao salvar' }}
-            </span>
-          }
-          <span class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/45 text-sm font-medium text-white opacity-0 backdrop-blur-[2px] transition group-hover:opacity-100"
-                [class.opacity-100]="dragging() || preparing()">
-            @if (preparing()) {
-              Preparando…
-            } @else {
-              <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
-              </svg>
-              {{ dragging() ? 'Solte para usar esta foto' : previewUrl() ? 'Trocar foto' : 'Escolher ou arrastar foto' }}
-            }
-          </span>
-          <input #picker type="file" class="sr-only" accept="image/jpeg,image/png,image/webp"
-                 [disabled]="preparing() || saving()" (change)="onPick(picker)" />
-        </label>
-
-        <div class="flex flex-col gap-3 text-sm">
-          <p class="text-ink-2">
-            JPG, PNG ou WebP. A foto é reduzida para até 1600 px e salva em JPEG —
-            dados escondidos do arquivo (como a <strong class="font-medium text-ink">localização do GPS</strong>) são descartados.
-          </p>
-          <p class="text-xs text-ink-3">Só é enviada quando você clicar em “Salvar alterações”.</p>
-
-          @if (photoError(); as pe) {
-            <p class="rounded-xl bg-worst-soft px-3 py-2 text-xs" role="alert">{{ pe }}</p>
-          }
-
-          <div class="mt-auto flex flex-wrap gap-2">
-            <button type="button" class="btn-ghost h-9 border border-line px-3 text-sm"
-                    [disabled]="preparing() || saving()" (click)="picker.click()">
-              {{ previewUrl() ? 'Trocar foto' : 'Escolher foto' }}
-            </button>
-            @if (pending) {
-              <button type="button" class="btn-ghost h-9 px-3 text-sm" [disabled]="saving()" (click)="discardPhoto()">
-                {{ pending.kind === 'upload' ? 'Descartar nova foto' : 'Manter a foto' }}
-              </button>
-            } @else if (previewUrl()) {
-              <button type="button" class="btn-ghost h-9 px-3 text-sm hover:text-worst" [disabled]="saving()"
-                      (click)="stageRemoval()">Remover</button>
-            }
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        @for (slot of slots(); track slot.angle) {
+          @let shown = slot.pending?.previewUrl ?? (slot.removing ? null : slot.saved?.thumbUrl ?? null);
+          <div>
+            <label class="group relative block cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition"
+                   [class.border-accent]="dragging() === slot.angle || slot.pending || slot.removing"
+                   [class.border-line]="!(dragging() === slot.angle || slot.pending || slot.removing)"
+                   (dragover)="onDragOver(slot.angle, $event)" (dragleave)="dragging.set(null)" (drop)="onDrop(slot.angle, $event)">
+              @if (shown) {
+                <img [src]="shown" [alt]="slot.label" class="aspect-[16/10] w-full object-cover" />
+              } @else {
+                <div class="grid aspect-[16/10] place-items-center bg-surface-2 text-xs text-ink-3">
+                  {{ slot.removing ? 'será removida' : 'sem foto' }}
+                </div>
+              }
+              <span class="absolute top-1.5 left-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
+                {{ slot.label }}
+              </span>
+              @if (slot.pending) {
+                <span class="absolute right-1.5 bottom-1.5 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-accent-ink">nova</span>
+              }
+              <span class="absolute inset-0 grid place-items-center bg-black/45 text-xs font-medium text-white opacity-0 transition group-hover:opacity-100"
+                    [class.opacity-100]="dragging() === slot.angle">
+                {{ dragging() === slot.angle ? 'Solte aqui' : shown ? 'Trocar' : 'Escolher ou arrastar' }}
+              </span>
+              <input #picker type="file" class="sr-only" accept="image/jpeg,image/png,image/webp"
+                     [disabled]="preparing() || saving()" (change)="onPick(slot.angle, picker)" />
+            </label>
+            <div class="mt-1 flex h-6 items-center gap-2 text-[11px]">
+              @if (slot.pending) {
+                <button type="button" class="text-ink-3 hover:text-ink" (click)="discardUpload(slot.pending.key)">descartar nova</button>
+              } @else if (slot.saved) {
+                <button type="button" class="text-ink-3" [class.hover:text-worst]="!slot.removing" (click)="toggleRemoval(slot.saved.id)">
+                  {{ slot.removing ? 'manter' : 'remover' }}
+                </button>
+              }
+            </div>
           </div>
+        }
+      </div>
+
+      <!-- Outros: várias -->
+      <div class="mt-4">
+        <p class="mb-2 text-xs font-medium text-ink-2">Outros <span class="font-normal text-ink-3">(detalhes, rodas, porta-malas…)</span></p>
+        <div class="flex flex-wrap gap-2">
+          @for (o of others(); track o.id) {
+            @let removing = pendingRemovals().includes(o.id);
+            <button type="button" class="relative h-16 w-24 overflow-hidden rounded-lg border-2 transition"
+                    [class.border-worst]="removing" [class.border-transparent]="!removing" [class.opacity-40]="removing"
+                    (click)="toggleRemoval(o.id)" [attr.aria-label]="removing ? 'Manter esta foto' : 'Remover esta foto'"
+                    [title]="removing ? 'clique para manter' : 'clique para remover'">
+              <img [src]="o.thumbUrl" alt="" class="h-full w-full object-cover" />
+            </button>
+          }
+          @for (u of otherUploads(); track u.key) {
+            <button type="button" class="relative h-16 w-24 overflow-hidden rounded-lg border-2 border-accent"
+                    (click)="discardUpload(u.key)" title="clique para descartar">
+              <img [src]="u.previewUrl" alt="" class="h-full w-full object-cover" />
+              <span class="absolute right-1 bottom-1 rounded bg-accent px-1 text-[9px] font-semibold text-accent-ink">nova</span>
+            </button>
+          }
+          <label class="grid h-16 w-24 cursor-pointer place-items-center rounded-lg border-2 border-dashed text-[11px] text-ink-3 transition hover:border-accent hover:text-accent"
+                 [class.border-accent]="dragging() === 'OTHER'" [class.border-line]="dragging() !== 'OTHER'"
+                 (dragover)="onDragOver('OTHER', $event)" (dragleave)="dragging.set(null)" (drop)="onDrop('OTHER', $event)">
+            + fotos
+            <input #otherPicker type="file" class="sr-only" multiple accept="image/jpeg,image/png,image/webp"
+                   [disabled]="preparing() || saving()" (change)="onPick('OTHER', otherPicker)" />
+          </label>
         </div>
       </div>
+
+      <p class="mt-4 text-xs text-ink-3">
+        JPG, PNG ou WebP. Cada foto é reduzida para até 1600 px e salva em JPEG, sem os dados escondidos do arquivo
+        (como a localização do GPS). {{ preparing() ? 'Preparando…' : '' }}
+      </p>
+      @if (photoError(); as pe) {
+        <p class="mt-2 rounded-xl bg-worst-soft px-3 py-2 text-xs" role="alert">{{ pe }}</p>
+      }
+      <p class="sr-only">{{ v.name }}</p>
     </section>
 
     <!-- Ficha -->

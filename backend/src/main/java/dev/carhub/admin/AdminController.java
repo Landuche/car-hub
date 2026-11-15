@@ -9,6 +9,7 @@ import dev.carhub.catalog.web.CatalogDtos.BrandDto;
 import dev.carhub.catalog.web.CatalogDtos.ModelDto;
 import dev.carhub.catalog.web.CatalogDtos.VersionDetail;
 import jakarta.validation.Valid;
+import dev.carhub.catalog.domain.PhotoAngle;
 import dev.carhub.fipe.FipeScheduler;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -96,6 +97,25 @@ public class AdminController {
     @DeleteMapping("/versions/{id}/photo")
     public VersionDetail removePhoto(@PathVariable Long id) {
         return service.removePhoto(id);
+    }
+
+    /** Foto oficial de um ângulo (multipart "file"). Em ângulo único substitui a anterior; OTHER acumula. */
+    @PostMapping(path = "/versions/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public VersionDetail putPhoto(@PathVariable Long id, @RequestParam PhotoAngle angle,
+                                  @RequestParam("file") MultipartFile file) throws IOException {
+        return service.putPhoto(id, angle, file.getBytes());
+    }
+
+    @DeleteMapping("/versions/{id}/photos/{photoId}")
+    public VersionDetail deletePhoto(@PathVariable Long id, @PathVariable Long photoId) {
+        return service.deletePhoto(id, photoId);
+    }
+
+    /** Moderação das fotos dos donos na página da versão (não apaga da garagem da pessoa). */
+    @PutMapping("/owner-photos/{photoId}/hidden")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void hideOwnerPhoto(@PathVariable Long photoId, @RequestParam boolean value) {
+        service.hideOwnerPhoto(photoId, value);
     }
 
     /** O que a tela de edição usa: identificação + ficha numa transação. */

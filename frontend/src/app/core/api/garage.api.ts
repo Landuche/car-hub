@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import type { PhotoAngle } from '../../shared/labels';
 
 export interface GarageVersion {
   id: number;
@@ -26,6 +27,9 @@ export interface GaragePhoto {
   id: number;
   url: string;
   thumbUrl: string;
+  angle: PhotoAngle | null;
+  /** Escondida pela moderação da página da versão (continua na garagem). */
+  hidden: boolean;
 }
 
 export interface GarageCar {
@@ -34,6 +38,8 @@ export interface GarageCar {
   nickname: string | null;
   description: string | null;
   current: boolean;
+  /** Fotos aparecem na página da versão (o dono autorizou). */
+  sharePhotos: boolean;
   version: GarageVersion;
   coverPhotoId: number | null;
   photos: GaragePhoto[];
@@ -60,8 +66,17 @@ export class GarageApi {
     return firstValueFrom(this.http.post<GarageCar>('/api/me/garage', { versionId, nickname, description, current }));
   }
 
-  update(id: number, nickname: string | null, description: string | null, current: boolean) {
-    return firstValueFrom(this.http.put<GarageCar>(`/api/me/garage/${id}`, { nickname, description, current }));
+  update(id: number, nickname: string | null, description: string | null, current: boolean,
+         sharePhotos: boolean, rightsConfirmed = false) {
+    return firstValueFrom(
+      this.http.put<GarageCar>(`/api/me/garage/${id}`, { nickname, description, current, sharePhotos, rightsConfirmed }),
+    );
+  }
+
+  setAngle(id: number, photoId: number, angle: PhotoAngle | null) {
+    return firstValueFrom(
+      this.http.put<GarageCar>(`/api/me/garage/${id}/photos/${photoId}/angle`, null, angle ? { params: { value: angle } } : {}),
+    );
   }
 
   remove(id: number) {

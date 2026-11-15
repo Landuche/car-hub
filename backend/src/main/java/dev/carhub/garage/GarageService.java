@@ -1,6 +1,7 @@
 package dev.carhub.garage;
 
 import dev.carhub.catalog.domain.Enums.VersionStatus;
+import dev.carhub.catalog.domain.PhotoAngle;
 import dev.carhub.catalog.repository.VersionRepository;
 import dev.carhub.garage.GarageStore.CarRow;
 import dev.carhub.garage.GarageStore.PhotoRow;
@@ -34,9 +35,13 @@ public class GarageService {
                            Boolean current) {
     }
 
+    /**
+     * @param sharePhotos     mostrar as fotos deste carro na página da versão (null = não muda)
+     * @param rightsConfirmed obrigatório ao ligar o compartilhamento: "as fotos são minhas ou tenho direito de usá-las"
+     */
     public record UpdateInput(@Size(max = 60, message = "até 60 caracteres") String nickname,
                               @Size(max = 2000, message = "até 2.000 caracteres") String description,
-                              boolean current) {
+                              boolean current, Boolean sharePhotos, Boolean rightsConfirmed) {
     }
 
     public record Owner(String name, String slug, String photoUrl) {
@@ -45,7 +50,8 @@ public class GarageService {
     public record CarVersion(Long id, String brand, String model, String name, int year) {
     }
 
-    public record Photo(Long id, String url, String thumbUrl) {
+    /** @param hidden escondida pelo admin da página da versão (continua na garagem) */
+    public record Photo(Long id, String url, String thumbUrl, PhotoAngle angle, boolean hidden) {
     }
 
     /** Card no perfil: capa (miniatura) ou, sem fotos, a foto da versão. */
@@ -55,8 +61,8 @@ public class GarageService {
 
     /** Página do carro: todas as fotos e o dono. */
     public record GarageCar(Long id, Owner owner, String nickname, String description, boolean current,
-                            CarVersion version, Long coverPhotoId, List<Photo> photos, String fallbackPhotoUrl,
-                            Instant createdAt) {
+                            boolean sharePhotos, CarVersion version, Long coverPhotoId, List<Photo> photos,
+                            String fallbackPhotoUrl, Instant createdAt) {
     }
 
     private final GarageStore store;
@@ -91,9 +97,10 @@ public class GarageService {
     public GarageCar car(long carId) {
         CarRow r = store.car(carId).orElseThrow(() -> notFound(carId));
         List<Photo> photos = store.photos(carId).stream()
-                .map(p -> new Photo(p.id(), url(p.imageKey()), url(p.thumbKey()))).toList();
+                .map(p -> new Photo(p.id(), url(p.imageKey()), url(p.thumbKey()), p.angle(), p.hidden())).toList();
         return new GarageCar(r.id(), new Owner(r.ownerName(), r.ownerSlug(), url(r.ownerPhoto())), r.nickname(),
-                r.description(), r.current(), version(r), r.coverPhotoId(), photos, url(r.versionPhoto()), r.createdAt());
+                r.description(), r.current(), r.sharePhotos(), version(r), r.coverPhotoId(), photos,
+                url(r.versionPhoto()), r.createdAt());
     }
 
     // ---- escrita (sempre do próprio usuário) -----------------------------------------
@@ -111,7 +118,13 @@ public class GarageService {
 
     public GarageCar update(long userId, long carId, UpdateInput in) {
         own(userId, carId);
-        store.update(carId, blankToNull(in.nickname()), blankToNull(in.description()), in.current());
+        boolean wasSharing = store.sharing(carId);
+        boolean share = in.sharePhotos() == null ? wasSharing : in.sharePhotos();
+        if (share && !wasSharing && !Boolean.TRUE.equals(in.rightsConfirmed())) {
+            throw Problems.badRequest("Confirme os direitos",
+                    "Para mostrar as fotos na página da versão, confirme que elas são suas ou que você tem direito de usá-las.");
+        }
+        store.update(carId, blankToNull(in.nickname()), blankToNull(in.description()), in.current(), share);
         return car(carId);
     }
 
@@ -126,7 +139,15 @@ public class GarageService {
         deleteFiles(keys, List.of());
     }
 
-    public GarageCar addPhoto(long userId, long carId, byte[] upload) {
+    public GarageCar setPhotoAngle(long userId, long carId, long photoId, PhotoAngle angle) {
+        own(userId, carId);
+        if (!store.setAngle(carId, photoId, angle)) {
+            throw new NotFoundException("Foto " + photoId + " não encontrada");
+        }
+        return car(carId);
+    }
+
+    public GarageCar addPhoto(long userId, long carId, byte[] upload, PhotoAngle angle) {
         own(userId, carId);
         if (upload.length > MAX_PHOTO_BYTES) {
             throw Problems.badRequest("Foto grande demais", "Envie fotos de até 5 MB.");
@@ -137,7 +158,7 @@ public class GarageService {
         var processed = images.toJpegWithThumb(upload);
         String image = storage.store("garage", processed.full().bytes(), "jpg");
         String thumb = storage.store("garage", processed.thumb().bytes(), "jpg");
-        store.addPhoto(carId, image, thumb);
+        store.addPhoto(carId, image, thumb, angle);
         deleteFiles(List.of(), List.of(image, thumb)); // rollback apaga os arquivos novos
         return car(carId);
     }

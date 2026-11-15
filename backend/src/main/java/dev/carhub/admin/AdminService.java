@@ -10,6 +10,7 @@ import dev.carhub.catalog.domain.CarModel;
 import dev.carhub.catalog.domain.Enums.Energy;
 import dev.carhub.catalog.domain.Enums.Fuel;
 import dev.carhub.catalog.domain.TechnicalSheet;
+import dev.carhub.catalog.domain.PhotoAngle;
 import dev.carhub.catalog.domain.Version;
 import dev.carhub.catalog.domain.sheet.SheetSections.Chassis;
 import dev.carhub.catalog.domain.sheet.SheetSections.ConsumptionFigure;
@@ -25,6 +26,7 @@ import dev.carhub.catalog.web.CatalogDtos.BrandDto;
 import dev.carhub.catalog.web.CatalogDtos.ModelDto;
 import dev.carhub.catalog.web.CatalogDtos.VersionDetail;
 import dev.carhub.catalog.web.CatalogQueryService;
+import dev.carhub.catalog.web.VersionPhotos;
 import dev.carhub.shared.media.ImageProcessor;
 import dev.carhub.shared.media.ImageStorage;
 import dev.carhub.shared.web.NotFoundException;
@@ -71,10 +73,13 @@ public class AdminService {
     private final CatalogQueryService catalog;
     private final ImageProcessor images;
     private final ImageStorage storage;
+    private final VersionPhotos photos;
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entities;
 
     public AdminService(BrandRepository brands, CarModelRepository models, VersionRepository versions,
                         TechnicalSheetRepository sheets, CatalogQueryService catalog,
-                        ImageProcessor images, ImageStorage storage) {
+                        ImageProcessor images, ImageStorage storage, VersionPhotos photos) {
         this.brands = brands;
         this.models = models;
         this.versions = versions;
@@ -82,6 +87,7 @@ public class AdminService {
         this.catalog = catalog;
         this.images = images;
         this.storage = storage;
+        this.photos = photos;
     }
 
     public BrandDto createBrand(BrandInput in) {
@@ -160,21 +166,65 @@ public class AdminService {
      * referência. O arquivo antigo só é apagado depois do commit; se a
      * transação falhar, quem é apagado é o novo.
      */
+    /** Foto principal = ângulo "frente 3/4" (rota antiga, mantida). */
     public VersionDetail replacePhoto(Long id, byte[] upload) {
-        Version v = version(id);
-        ImageProcessor.Processed img = images.toJpeg(upload);
-        String key = storage.store("versions", img.bytes(), "jpg");
-        String previous = v.replaceMainPhoto(key);
-        afterCommit(previous, key);
-        versions.flush();
-        return catalog.detail(id);
+        return putPhoto(id, PhotoAngle.FRONT_34, upload);
     }
 
     public VersionDetail removePhoto(Long id) {
-        Version v = version(id);
-        afterCommit(v.replaceMainPhoto(null), null);
-        versions.flush();
+        version(id);
+        photos.idOf(id, PhotoAngle.FRONT_34).ifPresent(photoId -> deletePhoto(id, photoId));
         return catalog.detail(id);
+    }
+
+    /** Foto oficial de um ângulo. Em ângulo único, troca a anterior (que some do disco depois do commit). */
+    public VersionDetail putPhoto(Long id, PhotoAngle angle, byte[] upload) {
+        Version v = version(id);
+        var img = images.toJpegWithThumb(upload);
+        String image = storage.store("versions", img.full().bytes(), "jpg");
+        String thumb = storage.store("versions", img.thumb().bytes(), "jpg");
+        versions.flush(); // nada pendente na entidade antes do SQL direto
+        photos.put(id, angle, image, thumb).ifPresentOrElse(
+                old -> afterCommitAll(List.of(old.image(), nonNull(old.thumb())), List.of(image, thumb)),
+                () -> afterCommitAll(List.of(), List.of(image, thumb)));
+        entities.refresh(v); // a capa (main_photo) mudou por SQL: a entidade em memória precisa ver
+        return catalog.detail(id);
+    }
+
+    public VersionDetail deletePhoto(Long id, Long photoId) {
+        Version v = version(id);
+        versions.flush();
+        var keys = photos.delete(id, photoId)
+                .orElseThrow(() -> new NotFoundException("Foto " + photoId + " não encontrada"));
+        afterCommitAll(List.of(keys.image(), nonNull(keys.thumb())), List.of());
+        entities.refresh(v);
+        return catalog.detail(id);
+    }
+
+    /** Moderação: esconde (ou mostra de novo) uma foto de dono na página da versão. */
+    public void hideOwnerPhoto(Long photoId, boolean hidden) {
+        if (!photos.hideOwnerPhoto(photoId, hidden)) {
+            throw new NotFoundException("Foto " + photoId + " não encontrada");
+        }
+    }
+
+    private static String nonNull(String s) {
+        return s == null ? "" : s;
+    }
+
+    /** Vários arquivos: os do primeiro grupo somem depois do commit; os do segundo, no rollback. */
+    private void afterCommitAll(List<String> onCommit, List<String> onRollback) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            onCommit.stream().filter(k -> !k.isEmpty()).forEach(storage::delete);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                (status == STATUS_COMMITTED ? onCommit : onRollback).stream().filter(k -> !k.isEmpty())
+                        .forEach(storage::delete);
+            }
+        });
     }
 
     private void afterCommit(String deleteOnCommit, String deleteOnRollback) {

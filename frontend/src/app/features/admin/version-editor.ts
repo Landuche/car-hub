@@ -13,10 +13,9 @@ import {
 import { RouterLink } from '@angular/router';
 import { AdminApi, ApiProblem, VersionInput, toProblem } from '../../core/admin/admin.api';
 import { CatalogApi } from '../../core/api/catalog.api';
-import { Energy, Fuel, Origin, VersionDetail } from '../../core/api/catalog.models';
+import { CatalogPhoto, Energy, Fuel, Origin, VersionDetail } from '../../core/api/catalog.models';
 import { ImagePrepError, prepareImage } from '../../shared/image-prep';
-import { ENERGY_LABEL, ENUM_LABEL, FUEL_LABEL, ORIGIN_LABEL } from '../../shared/labels';
-import { CarArt } from '../../shared/ui/car-art';
+import { ANGLES, ENERGY_LABEL, ENUM_LABEL, FUEL_LABEL, ORIGIN_LABEL, PhotoAngle } from '../../shared/labels';
 import { ENERGIES_FOR, SHEET_FORM, SheetFormState, filledIn, toFormState, toSheetInput } from './sheet-form';
 
 interface Identity {
@@ -43,8 +42,22 @@ function identityOf(v: VersionDetail | undefined): Identity {
   };
 }
 
-/** Foto escolhida mas ainda não salva. */
-type PendingPhoto = { kind: 'upload'; blob: Blob; previewUrl: string } | { kind: 'remove' };
+/** Foto escolhida mas ainda não enviada (só vai no "Salvar alterações"). */
+interface PendingUpload {
+  key: string;
+  angle: PhotoAngle;
+  blob: Blob;
+  previewUrl: string;
+}
+
+/** Um quadro da galeria do admin: o que está salvo e o que está pendente naquele ângulo. */
+interface Slot {
+  angle: PhotoAngle;
+  label: string;
+  saved: CatalogPhoto | null;
+  pending: PendingUpload | null;
+  removing: boolean;
+}
 
 /**
  * Edição de uma versão. Tudo (identificação, foto e ficha) fica pendente
@@ -53,7 +66,7 @@ type PendingPhoto = { kind: 'upload'; blob: Blob; previewUrl: string } | { kind:
  */
 @Component({
   selector: 'app-version-editor',
-  imports: [RouterLink, CarArt, FipeStatus],
+  imports: [RouterLink, FipeStatus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './version-editor.html',
 })
@@ -81,10 +94,33 @@ export class VersionEditor {
   // Rascunho: o que está nos campos.
   protected readonly identity = linkedSignal(() => this.savedIdentity());
   protected readonly sheet = linkedSignal(() => structuredClone(this.savedSheet()));
-  protected readonly pendingPhoto = linkedSignal<number | undefined, PendingPhoto | null>({
+  protected readonly pendingUploads = linkedSignal<number | undefined, PendingUpload[]>({
     source: () => this.versionId(),
-    computation: () => null,
+    computation: () => [],
   });
+  protected readonly pendingRemovals = linkedSignal<number | undefined, number[]>({
+    source: () => this.versionId(),
+    computation: () => [],
+  });
+  protected readonly photosDirty = computed(() => this.pendingUploads().length + this.pendingRemovals().length > 0);
+
+  /** Ângulos únicos (um quadro cada). */
+  protected readonly slots = computed<Slot[]>(() => {
+    const photos = this.saved()?.photos ?? [];
+    return ANGLES.filter((a) => a.key !== 'OTHER').map((a) => {
+      const saved = photos.find((p) => p.angle === a.key) ?? null;
+      return {
+        angle: a.key,
+        label: a.label,
+        saved,
+        pending: this.pendingUploads().find((u) => u.angle === a.key) ?? null,
+        removing: !!saved && this.pendingRemovals().includes(saved.id),
+      };
+    });
+  });
+  /** "Outros": várias fotos. */
+  protected readonly others = computed(() => (this.saved()?.photos ?? []).filter((p) => p.angle === 'OTHER'));
+  protected readonly otherUploads = computed(() => this.pendingUploads().filter((u) => u.angle === 'OTHER'));
 
   /** Código FIPE já salvo (o quadro FIPE só faz sentido para ele). */
   protected readonly savedFipe = computed(() => {
@@ -96,24 +132,18 @@ export class VersionEditor {
   protected readonly dirtyParts = computed(() => {
     const parts: string[] = [];
     if (this.identityDirty()) parts.push('identificação');
-    if (this.pendingPhoto()) parts.push('foto');
+    if (this.photosDirty()) parts.push('fotos');
     if (this.sheetDirty()) parts.push('ficha');
     return parts;
   });
 
-  /** O que a prévia mostra: a foto pendente, ou a salva (null = ilustração). */
-  protected readonly previewUrl = computed(() => {
-    const p = this.pendingPhoto();
-    if (p?.kind === 'upload') return p.previewUrl;
-    if (p?.kind === 'remove') return null;
-    return this.saved()?.photoUrl ?? null;
-  });
 
   protected readonly saving = signal(false);
   protected readonly preparing = signal(false);
   protected readonly progress = signal<number | null>(null);
   protected readonly photoError = signal<string | null>(null);
-  protected readonly dragging = signal(false);
+  /** Ângulo sobre o qual um arquivo está sendo arrastado. */
+  protected readonly dragging = signal<PhotoAngle | null>(null);
   protected readonly problem = signal<ApiProblem | null>(null);
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly savedAt = signal<string | null>(null);
@@ -137,7 +167,7 @@ export class VersionEditor {
   protected readonly unitOf = (e: Energy) => (e === 'ELECTRICITY' ? 'km/kWh' : 'km/l');
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.revokePreview());
+    inject(DestroyRef).onDestroy(() => this.pendingUploads().forEach((u) => URL.revokeObjectURL(u.previewUrl)));
   }
 
   // ---- edição ---------------------------------------------------------------
@@ -167,32 +197,40 @@ export class VersionEditor {
     this.sheet.update((s) => ({ ...s, consumption: s.consumption.filter((_, j) => j !== i) }));
   }
 
-  // ---- foto (fica pendente até salvar) --------------------------------------
-  protected onPick(inputEl: HTMLInputElement): void {
-    const file = inputEl.files?.[0];
+  // ---- fotos (ficam pendentes até salvar) -------------------------------------
+  protected onPick(angle: PhotoAngle, inputEl: HTMLInputElement): void {
+    const files = [...(inputEl.files ?? [])];
     inputEl.value = ''; // permite escolher o mesmo arquivo de novo
-    if (file) void this.stagePhoto(file);
+    void this.stage(angle, angle === 'OTHER' ? files : files.slice(0, 1));
   }
 
-  protected onDrop(ev: DragEvent): void {
+  protected onDrop(angle: PhotoAngle, ev: DragEvent): void {
     ev.preventDefault();
-    this.dragging.set(false);
-    const file = ev.dataTransfer?.files?.[0];
-    if (file) void this.stagePhoto(file);
+    this.dragging.set(null);
+    const files = [...(ev.dataTransfer?.files ?? [])];
+    void this.stage(angle, angle === 'OTHER' ? files : files.slice(0, 1));
   }
 
-  protected onDragOver(ev: DragEvent): void {
+  protected onDragOver(angle: PhotoAngle, ev: DragEvent): void {
     ev.preventDefault();
-    this.dragging.set(true);
+    this.dragging.set(angle);
   }
 
-  async stagePhoto(file: File): Promise<void> {
+  /** Prepara (reduz/converte) e deixa pendente. Num ângulo único, troca o que já estava pendente nele. */
+  async stage(angle: PhotoAngle, files: File[]): Promise<void> {
+    if (!files.length) return;
     this.photoError.set(null);
     this.preparing.set(true);
     try {
-      const blob = await prepareImage(file);
-      this.revokePreview();
-      this.pendingPhoto.set({ kind: 'upload', blob, previewUrl: URL.createObjectURL(blob) });
+      for (const file of files) {
+        const blob = await prepareImage(file);
+        const upload: PendingUpload = { key: crypto.randomUUID(), angle, blob, previewUrl: URL.createObjectURL(blob) };
+        this.pendingUploads.update((list) => {
+          const old = angle === 'OTHER' ? undefined : list.find((u) => u.angle === angle);
+          if (old) URL.revokeObjectURL(old.previewUrl);
+          return [...list.filter((u) => u !== old), upload];
+        });
+      }
     } catch (e) {
       this.photoError.set(e instanceof ImagePrepError ? e.message : 'Não consegui abrir essa imagem.');
     } finally {
@@ -200,14 +238,23 @@ export class VersionEditor {
     }
   }
 
-  protected stageRemoval(): void {
-    this.revokePreview();
-    this.pendingPhoto.set(this.saved()?.photoUrl ? { kind: 'remove' } : null);
+  protected discardUpload(key: string): void {
+    this.pendingUploads.update((list) => {
+      const u = list.find((x) => x.key === key);
+      if (u) URL.revokeObjectURL(u.previewUrl);
+      return list.filter((x) => x.key !== key);
+    });
   }
 
-  protected discardPhoto(): void {
-    this.revokePreview();
-    this.pendingPhoto.set(null);
+  /** Marca (ou desmarca) uma foto salva para sair ao salvar. */
+  protected toggleRemoval(photoId: number): void {
+    this.pendingRemovals.update((ids) => (ids.includes(photoId) ? ids.filter((i) => i !== photoId) : [...ids, photoId]));
+  }
+
+  protected discardPhotos(): void {
+    this.pendingUploads().forEach((u) => URL.revokeObjectURL(u.previewUrl));
+    this.pendingUploads.set([]);
+    this.pendingRemovals.set([]);
     this.photoError.set(null);
   }
 
@@ -215,7 +262,7 @@ export class VersionEditor {
   protected discardAll(): void {
     this.identity.set(this.savedIdentity());
     this.sheet.set(structuredClone(this.savedSheet()));
-    this.discardPhoto();
+    this.discardPhotos();
     this.errors.set({});
     this.problem.set(null);
   }
@@ -245,15 +292,16 @@ export class VersionEditor {
         latest = await this.admin.saveFull(id, version, sheet);
         this.saved.set(latest);
       }
-      const photo = this.pendingPhoto();
-      if (photo) {
-        this.progress.set(null);
-        latest =
-          photo.kind === 'upload'
-            ? await this.admin.uploadPhoto(id, photo.blob, (p) => this.progress.set(p))
-            : await this.admin.removePhoto(id);
-        this.saved.update((v) => (v ? { ...v, photoUrl: latest!.photoUrl } : latest));
-        this.discardPhoto();
+      // Fotos: primeiro as remoções, depois os envios (uma de cada vez; o que falhar fica pendente).
+      for (const photoId of this.pendingRemovals()) {
+        latest = await this.admin.deletePhoto(id, photoId);
+        this.pendingRemovals.update((ids) => ids.filter((i) => i !== photoId));
+        this.saved.update((v) => (v ? { ...v, photos: latest!.photos, photoUrl: latest!.photoUrl } : latest));
+      }
+      for (const u of this.pendingUploads()) {
+        latest = await this.admin.putPhoto(id, u.angle, u.blob);
+        this.discardUpload(u.key);
+        this.saved.update((v) => (v ? { ...v, photos: latest!.photos, photoUrl: latest!.photoUrl } : latest));
       }
       if (latest) {
         this.savedAt.set(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
@@ -309,10 +357,6 @@ export class VersionEditor {
     }
   }
 
-  private revokePreview(): void {
-    const p = this.pendingPhoto();
-    if (p?.kind === 'upload') URL.revokeObjectURL(p.previewUrl);
-  }
 }
 
 /** "version.name" → "name"; "sheet.engine.powerCv" → "engine.powerCv" (chaves dos campos da tela). */

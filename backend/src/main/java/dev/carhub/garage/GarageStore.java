@@ -1,5 +1,6 @@
 package dev.carhub.garage;
 
+import dev.carhub.catalog.domain.PhotoAngle;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -14,16 +15,18 @@ import java.util.Optional;
 class GarageStore {
 
     record CarRow(long id, long userId, String ownerName, String ownerSlug, String ownerPhoto,
-                  String nickname, String description, boolean current, int position, Instant createdAt,
+                  String nickname, String description, boolean current, boolean sharePhotos, int position,
+                  Instant createdAt,
                   long versionId, String brand, String model, String versionName, int year, String versionPhoto,
                   Long coverPhotoId, String coverImage, String coverThumb, int photoCount) {
     }
 
-    record PhotoRow(long id, String imageKey, String thumbKey, int position) {
+    record PhotoRow(long id, String imageKey, String thumbKey, int position, PhotoAngle angle, boolean hidden) {
     }
 
     private static final String SELECT = """
-            SELECT g.id, g.user_id, g.nickname, g.description, g.is_current, g.position, g.created_at, g.cover_photo_id,
+            SELECT g.id, g.user_id, g.nickname, g.description, g.is_current, g.share_photos, g.position, g.created_at,
+                   g.cover_photo_id,
                    u.name AS owner_name, u.slug AS owner_slug, u.photo AS owner_photo,
                    v.id AS version_id, v.name AS version_name, v.model_year, v.main_photo,
                    m.name AS model, b.name AS brand,
@@ -53,9 +56,22 @@ class GarageStore {
                 .query(Long.class).single();
     }
 
-    void update(long id, String nickname, String description, boolean current) {
-        db.sql("UPDATE garage_car SET nickname = :n, description = :d, is_current = :c, updated_at = now() WHERE id = :id")
-                .param("n", nickname).param("d", description).param("c", current).param("id", id).update();
+    void update(long id, String nickname, String description, boolean current, boolean share) {
+        db.sql("""
+                UPDATE garage_car SET nickname = :n, description = :d, is_current = :c, share_photos = :s, updated_at = now()
+                WHERE id = :id
+                """)
+                .param("n", nickname).param("d", description).param("c", current).param("s", share).param("id", id)
+                .update();
+    }
+
+    boolean sharing(long carId) {
+        return db.sql("SELECT share_photos FROM garage_car WHERE id = :id").param("id", carId).query(Boolean.class).single();
+    }
+
+    boolean setAngle(long carId, long photoId, PhotoAngle angle) {
+        return db.sql("UPDATE garage_photo SET angle = :a WHERE id = :p AND car_id = :c")
+                .param("a", angle == null ? null : angle.name()).param("p", photoId).param("c", carId).update() > 0;
     }
 
     void delete(long id) {
@@ -84,21 +100,27 @@ class GarageStore {
     }
 
     List<PhotoRow> photos(long carId) {
-        return db.sql("SELECT id, image_key, thumb_key, position FROM garage_photo WHERE car_id = :c ORDER BY position, id")
+        return db.sql("""
+                SELECT id, image_key, thumb_key, position, angle, hidden FROM garage_photo WHERE car_id = :c ORDER BY position, id
+                """)
                 .param("c", carId)
-                .query((rs, n) -> new PhotoRow(rs.getLong("id"), rs.getString("image_key"), rs.getString("thumb_key"),
-                        rs.getInt("position")))
+                .query((rs, n) -> {
+                    String angle = rs.getString("angle");
+                    return new PhotoRow(rs.getLong("id"), rs.getString("image_key"), rs.getString("thumb_key"),
+                            rs.getInt("position"), angle == null ? null : PhotoAngle.valueOf(angle), rs.getBoolean("hidden"));
+                })
                 .list();
     }
 
     /** A primeira foto do carro vira capa automaticamente. */
-    long addPhoto(long carId, String imageKey, String thumbKey) {
+    long addPhoto(long carId, String imageKey, String thumbKey, PhotoAngle angle) {
         long id = db.sql("""
-                INSERT INTO garage_photo (car_id, image_key, thumb_key, position)
-                VALUES (:c, :i, :t, (SELECT coalesce(max(position), -1) + 1 FROM garage_photo WHERE car_id = :c))
+                INSERT INTO garage_photo (car_id, image_key, thumb_key, angle, position)
+                VALUES (:c, :i, :t, :a, (SELECT coalesce(max(position), -1) + 1 FROM garage_photo WHERE car_id = :c))
                 RETURNING id
                 """)
-                .param("c", carId).param("i", imageKey).param("t", thumbKey).query(Long.class).single();
+                .param("c", carId).param("i", imageKey).param("t", thumbKey).param("a", angle == null ? null : angle.name())
+                .query(Long.class).single();
         db.sql("UPDATE garage_car SET cover_photo_id = :p, updated_at = now() WHERE id = :c AND cover_photo_id IS NULL")
                 .param("p", id).param("c", carId).update();
         return id;
@@ -138,7 +160,8 @@ class GarageStore {
         Long coverId = rs.wasNull() ? null : cover;
         return new CarRow(rs.getLong("id"), rs.getLong("user_id"), rs.getString("owner_name"), rs.getString("owner_slug"),
                 rs.getString("owner_photo"), rs.getString("nickname"), rs.getString("description"),
-                rs.getBoolean("is_current"), rs.getInt("position"), rs.getTimestamp("created_at").toInstant(),
+                rs.getBoolean("is_current"), rs.getBoolean("share_photos"), rs.getInt("position"),
+                rs.getTimestamp("created_at").toInstant(),
                 rs.getLong("version_id"), rs.getString("brand"), rs.getString("model"), rs.getString("version_name"),
                 rs.getInt("model_year"), rs.getString("main_photo"), coverId, rs.getString("cover_image"),
                 rs.getString("cover_thumb"), rs.getInt("photo_count"));

@@ -114,17 +114,22 @@ public final class CatalogDtos {
             Double ratingAverage,
             int ratingCount,
             /** Média de cada critério da avaliação (só os que alguém avaliou). */
-            Map<Criterion, BigDecimal> ratingCriteria
+            Map<Criterion, BigDecimal> ratingCriteria,
+            /** Fotos oficiais, na ordem dos ângulos (a primeira é a capa). */
+            List<VersionPhotos.CatalogPhoto> photos,
+            /** Fotos que os donos autorizaram mostrar (mais recentes primeiro). */
+            List<VersionPhotos.OwnerPhoto> ownerPhotos
     ) {
         static VersionDetail of(Version v, SheetDto sheet, DerivedMetrics metrics, Latest fipe, Stats rating,
-                                Map<Criterion, BigDecimal> criteria) {
+                                Map<Criterion, BigDecimal> criteria, List<VersionPhotos.CatalogPhoto> photos,
+                                List<VersionPhotos.OwnerPhoto> ownerPhotos) {
             CarModel m = v.getModel();
             return new VersionDetail(v.getId(), BrandDto.of(m.getBrand()), ModelDto.of(m), v.getName(), v.getSlug(),
                     v.getModelYear(), v.getGeneration(), v.getFuel(), v.getOrigin(),
-                    v.getFipeCode(), Media.url(v.getMainPhoto()), sheet, metrics,
+                    v.getFipeCode(), photos.isEmpty() ? null : photos.get(0).url(), sheet, metrics,
                     fipe == null ? null : fipe.priceCents(), fipe == null ? null : fipe.month(),
                     rating == null ? null : rating.average().doubleValue(), rating == null ? 0 : rating.count(),
-                    criteria == null ? Map.of() : criteria);
+                    criteria == null ? Map.of() : criteria, photos, ownerPhotos);
         }
     }
 

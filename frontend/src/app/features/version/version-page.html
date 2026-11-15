@@ -19,8 +19,28 @@
 
   <!-- Cabeçalho -->
   <section class="mt-5 grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
-    <app-car-art class="card aspect-[16/10] rounded-3xl" [style.view-transition-name]="'car-' + v.id" [photoUrl]="v.photoUrl"
-                 [label]="v.brand.name + ' ' + v.model.name + ' ' + v.name" [bodyType]="v.model.bodyType" />
+    <!-- Galeria oficial: foto do ângulo escolhido + miniaturas -->
+    <div class="min-w-0">
+      <button type="button" class="block w-full cursor-zoom-in text-left disabled:cursor-default" [disabled]="!v.photos.length"
+              (click)="openOfficial(shownIndex())" [attr.aria-label]="v.photos.length ? 'Ver foto em tela cheia' : null">
+        <app-car-art class="card aspect-[16/10] rounded-3xl" [style.view-transition-name]="'car-' + v.id"
+                     [photoUrl]="shownPhoto()?.url ?? v.photoUrl"
+                     [label]="v.brand.name + ' ' + v.model.name + ' ' + v.name" [bodyType]="v.model.bodyType" />
+      </button>
+      @if (v.photos.length > 1) {
+        <div class="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Ângulos">
+          @for (p of v.photos; track p.id; let i = $index) {
+            <button type="button" role="tab" class="shrink-0 text-left" [attr.aria-selected]="shownIndex() === i" (click)="shown.set(i)">
+              <span class="block h-14 w-20 overflow-hidden rounded-lg border-2 transition"
+                    [class.border-accent]="shownIndex() === i" [class.border-transparent]="shownIndex() !== i">
+                <img [src]="p.thumbUrl" [alt]="angleLabel[p.angle]" class="h-full w-full object-cover" loading="lazy" />
+              </span>
+              <span class="mt-1 block text-[11px] text-ink-3" [class.text-ink]="shownIndex() === i">{{ angleLabel[p.angle] }}</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
 
     <div class="flex flex-col">
       <p class="text-sm font-medium uppercase tracking-wider text-ink-3">{{ v.brand.name }}</p>
@@ -186,6 +206,35 @@
         }
       }
 
+      <!-- Fotos dos donos -->
+      @if (v.ownerPhotos.length) {
+        <section id="fotos-dos-donos" class="scroll-mt-24" aria-labelledby="owner-photos-title">
+          <p class="kicker">Das garagens</p>
+          <div class="mt-2 mb-6 flex flex-wrap items-end justify-between gap-3">
+            <h2 id="owner-photos-title" class="display text-3xl sm:text-4xl">Fotos dos donos</h2>
+            <p class="text-sm text-ink-2">{{ v.ownerPhotos.length }} {{ v.ownerPhotos.length === 1 ? 'foto' : 'fotos' }} de quem tem ou teve</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            @for (p of v.ownerPhotos; track p.id; let i = $index) {
+              <figure class="group relative">
+                <button type="button" class="block w-full cursor-zoom-in overflow-hidden rounded-xl" (click)="openOwner(i)"
+                        [attr.aria-label]="'Foto de ' + p.ownerName">
+                  <img [src]="p.thumbUrl" [alt]="'Foto de ' + p.ownerName" class="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.03]" loading="lazy" />
+                </button>
+                <figcaption class="mt-1.5 flex items-center justify-between gap-2 text-xs text-ink-3">
+                  <a [routerLink]="['/garagem', p.carId]" class="truncate hover:text-accent">foto de {{ p.ownerName }}</a>
+                  @if (p.angle) { <span class="shrink-0">{{ angleLabel[p.angle] }}</span> }
+                </figcaption>
+                @if (auth.isAdmin()) {
+                  <button type="button" class="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white opacity-0 transition group-hover:opacity-100 hover:bg-worst"
+                          (click)="hideOwnerPhoto(p.id)">Esconder</button>
+                }
+              </figure>
+            }
+          </div>
+        </section>
+      }
+
       <!-- Opinião dos donos -->
       <section id="donos" class="scroll-mt-24" aria-labelledby="owners-title">
         <p class="kicker">03 — Quem dirige</p>
@@ -246,6 +295,7 @@
         </div>
       </section>
   </div>
+  <app-lightbox [items]="lightboxItems()" [(index)]="lightboxIndex" />
 } @else {
   <!-- Carregando -->
   <div class="mt-11 grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:gap-10" aria-busy="true">

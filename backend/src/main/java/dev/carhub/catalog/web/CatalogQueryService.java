@@ -38,10 +38,11 @@ public class CatalogQueryService {
     private final FipeQueryService fipe;
     private final KeySpecsQuery keySpecs;
     private final ReviewStore reviews;
+    private final VersionPhotos photos;
 
     public CatalogQueryService(BrandRepository brands, CarModelRepository models, VersionRepository versions,
                                TechnicalSheetRepository sheets, FipeQueryService fipe, KeySpecsQuery keySpecs,
-                               ReviewStore reviews) {
+                               ReviewStore reviews, VersionPhotos photos) {
         this.brands = brands;
         this.models = models;
         this.versions = versions;
@@ -49,6 +50,7 @@ public class CatalogQueryService {
         this.fipe = fipe;
         this.keySpecs = keySpecs;
         this.reviews = reviews;
+        this.photos = photos;
     }
 
     public Page<VersionSummary> search(VersionSpecs.Filter filter, Pageable pageable) {
@@ -70,7 +72,8 @@ public class CatalogQueryService {
                 .orElseThrow(() -> new NotFoundException("Versão " + id + " não encontrada"));
         var sheet = sheets.findById(id).orElseGet(() -> TechnicalSheet.emptyFor(version));
         return VersionDetail.of(version, SheetDto.of(sheet), sheet.metrics(), fipe.latest(id).orElse(null),
-                reviews.stats(List.of(id)).get(id), reviews.criteria(List.of(id)).get(id));
+                reviews.stats(List.of(id)).get(id), reviews.criteria(List.of(id)).get(id),
+                photos.catalog(id), photos.owners(id));
     }
 
     public List<BrandDto> brands() {

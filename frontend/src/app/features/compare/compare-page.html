@@ -97,15 +97,39 @@
 
     <div #body class="relative -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0" (scroll)="syncScroll(head, body)">
       <div [style.min-width]="minWidth()" [style.max-width]="maxWidth()">
+        <!-- Ângulo das fotos: os 3 carros trocam juntos -->
+        @if (angles().length > 1) {
+          <div class="mb-3 flex gap-1.5 overflow-x-auto pb-1" role="radiogroup" aria-label="Ângulo das fotos">
+            @for (a of angles(); track a.key) {
+              <button type="button" role="radio" [attr.aria-checked]="angle() === a.key"
+                      class="h-8 shrink-0 rounded-full border px-3 text-xs transition"
+                      [class]="angle() === a.key ? 'border-ink bg-ink text-bg' : 'border-line bg-surface text-ink-2 hover:text-ink'"
+                      (click)="angle.set(a.key)">{{ a.label }}</button>
+            }
+          </div>
+        }
+
         <!-- Cards com foto (rolam normalmente) -->
         <div #cards class="grid gap-x-2 md:gap-x-3" [style.grid-template-columns]="columns()">
           @if (!narrow()) { <div></div> }
           @for (v of versions(); track v.id) {
             <article class="relative flex min-w-0 flex-col gap-2">
               <a [routerLink]="['/versoes', v.id]" class="group block">
-                <app-car-art class="card aspect-[16/10] rounded-xl transition group-hover:border-ink/20"
-                             [photoUrl]="v.photoUrl" [label]="v.brand.name + ' ' + v.model.name + ' ' + v.name"
-                             [bodyType]="v.model.bodyType" />
+                @let shot = photoFor(v);
+                <div class="relative">
+                  <app-car-art class="card aspect-[16/10] rounded-xl transition group-hover:border-ink/20"
+                               [photoUrl]="shot?.url ?? null" [label]="v.brand.name + ' ' + v.model.name + ' ' + v.name"
+                               [bodyType]="v.model.bodyType" />
+                  @if (!shot && angle() !== 'FRONT_34') {
+                    <span class="absolute inset-x-2 bottom-2 rounded-md bg-black/55 px-2 py-1 text-center text-[10px] text-white backdrop-blur">
+                      sem foto de {{ angleLabel[angle()].toLowerCase() }}
+                    </span>
+                  } @else if (shot?.owner) {
+                    <span class="absolute right-2 bottom-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] text-white backdrop-blur">
+                      foto de {{ shot!.owner }}
+                    </span>
+                  }
+                </div>
                 <p class="mt-2 truncate text-[11px] font-medium tracking-wider text-ink-3 uppercase">{{ v.brand.name }}</p>
                 <p class="text-sm leading-snug font-semibold group-hover:text-accent" [class.truncate]="!narrow()" [class.line-clamp-2]="narrow()">
                   {{ v.model.name }} <span class="text-ink-2">{{ v.name }}</span>
@@ -129,7 +153,6 @@
         @for (s of sections(); track s.section.id) {
           <section class="mt-8" [attr.aria-label]="s.section.title">
             <h2 class="sticky left-0 flex w-max items-baseline gap-2.5 pb-3">
-              <span class="kicker">{{ ($index + 1).toString().padStart(2, '0') }}</span>
               <span class="font-display text-lg font-bold tracking-tight [font-stretch:112%]">{{ s.section.title }}</span>
             </h2>
 

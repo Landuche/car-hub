@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ImagePrepError, prepareImage } from '../../shared/image-prep';
 import { Avatar } from '../../shared/ui/avatar';
 import { CarArt } from '../../shared/ui/car-art';
+import { ANGLES, ANGLE_LABEL, PhotoAngle } from '../../shared/labels';
 
 /**
  * /garagem/:id — um carro da garagem de alguém: galeria, apelido, história e link para a ficha.
@@ -57,6 +58,9 @@ import { CarArt } from '../../shared/ui/car-art';
                   @if (c.coverPhotoId === p.id) {
                     <span class="pointer-events-none absolute top-1 left-1 rounded bg-accent px-1 text-[9px] font-semibold text-accent-ink">CAPA</span>
                   }
+                  @if (isOwner() && p.hidden) {
+                    <span class="pointer-events-none absolute right-1 bottom-1 rounded bg-black/70 px-1 text-[9px] text-white" title="Escondida da página da versão pela moderação">oculta</span>
+                  }
                 </div>
               }
               @if (isOwner() && c.photos.length < maxPhotos) {
@@ -69,8 +73,20 @@ import { CarArt } from '../../shared/ui/car-art';
               }
             </div>
           }
+          @if (selected(); as p) {
+            @if (!isOwner() && p.angle) { <p class="mt-2 text-xs text-ink-3">{{ angleLabel[p.angle] }}</p> }
+          }
           @if (isOwner() && selected(); as p) {
-            <div class="mt-2 flex flex-wrap gap-2 text-xs">
+            <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <label class="flex items-center gap-1.5 text-ink-2">
+                Ângulo
+                <select class="field h-8 w-auto py-0 pr-8 text-xs" (change)="setAngle(p.id, val($event))" aria-label="Ângulo da foto">
+                  <option value="" [selected]="!p.angle">não informado</option>
+                  @for (a of angles; track a.key) {
+                    <option [value]="a.key" [selected]="p.angle === a.key">{{ a.label }}</option>
+                  }
+                </select>
+              </label>
               @if (c.coverPhotoId !== p.id) {
                 <button type="button" class="btn-ghost h-8 border border-line px-3 text-xs" (click)="setCover(p.id)">Usar como capa</button>
               }
@@ -85,7 +101,9 @@ import { CarArt } from '../../shared/ui/car-art';
 
         <!-- Texto -->
         <div class="flex flex-col">
-          <p class="kicker">{{ c.current ? 'Na garagem' : 'Já foi da garagem' }}</p>
+          <p class="kicker">
+            {{ c.current ? 'Na garagem' : 'Já foi da garagem' }}@if (c.sharePhotos) { · fotos na página da versão }
+          </p>
           @if (!editing()) {
             <h1 class="display mt-2 text-4xl sm:text-5xl">{{ c.nickname ?? c.version.model }}</h1>
             <a [routerLink]="['/versoes', c.version.id]" class="mt-2 text-lg text-ink-2 hover:text-accent">
@@ -124,9 +142,25 @@ import { CarArt } from '../../shared/ui/car-art';
                           (click)="current.set(opt.v)">{{ opt.l }}</button>
                 }
               </div>
+              <div class="rounded-xl border border-line p-3">
+                <label class="flex cursor-pointer items-start gap-2.5 text-sm select-none">
+                  <input type="checkbox" class="mt-0.5 size-4 accent-[var(--accent)]" [checked]="share()" (change)="share.set(!share())" />
+                  <span>
+                    <span class="font-medium">Mostrar minhas fotos na página desta versão</span>
+                    <span class="block text-xs text-ink-3">Elas aparecem em “Fotos dos donos”, com o seu nome e link para este carro. Dá para desligar quando quiser.</span>
+                  </span>
+                </label>
+                @if (share() && !c.sharePhotos) {
+                  <label class="mt-3 flex cursor-pointer items-start gap-2.5 text-sm select-none">
+                    <input type="checkbox" class="mt-0.5 size-4 accent-[var(--accent)]" [checked]="rights()" (change)="rights.set(!rights())" />
+                    <span>Confirmo que as fotos são minhas ou que tenho direito de usá-las.</span>
+                  </label>
+                  <p class="mt-2 text-xs text-ink-3">Dica: evite fotos com a placa visível.</p>
+                }
+              </div>
               @if (error(); as e) { <p class="text-sm text-worst">{{ e }}</p> }
               <div class="flex flex-wrap gap-2">
-                <button type="submit" class="btn-primary disabled:opacity-50" [disabled]="busy()">{{ busy() ? 'Salvando…' : 'Salvar' }}</button>
+                <button type="submit" class="btn-primary disabled:opacity-50" [disabled]="busy() || (share() && !c.sharePhotos && !rights())">{{ busy() ? 'Salvando…' : 'Salvar' }}</button>
                 <button type="button" class="btn-ghost" (click)="cancel()">Cancelar</button>
                 <button type="button" class="btn-ghost ml-auto text-ink-3 hover:text-worst" (click)="removeCar()">
                   {{ confirmCar() ? 'Confirmar: tirar da garagem' : 'Tirar da garagem' }}
@@ -180,6 +214,10 @@ export class GarageCarPage {
   protected readonly nickname = linkedSignal(() => this.car()?.nickname ?? '');
   protected readonly description = linkedSignal(() => this.car()?.description ?? '');
   protected readonly current = linkedSignal(() => this.car()?.current ?? true);
+  protected readonly share = linkedSignal(() => this.car()?.sharePhotos ?? false);
+  protected readonly rights = signal(false);
+  protected readonly angles = ANGLES;
+  protected readonly angleLabel = ANGLE_LABEL;
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly confirmCar = signal(false);
@@ -214,6 +252,10 @@ export class GarageCarPage {
     }
   }
 
+  protected async setAngle(photoId: number, value: string): Promise<void> {
+    this.car.set(await this.api.setAngle(this.car()!.id, photoId, (value || null) as PhotoAngle | null));
+  }
+
   protected async setCover(photoId: number): Promise<void> {
     this.car.set(await this.api.setCover(this.car()!.id, photoId));
   }
@@ -233,9 +275,11 @@ export class GarageCarPage {
     this.error.set(null);
     try {
       this.car.set(
-        await this.api.update(this.car()!.id, this.nickname().trim() || null, this.description().trim() || null, this.current()),
+        await this.api.update(this.car()!.id, this.nickname().trim() || null, this.description().trim() || null,
+          this.current(), this.share(), this.rights()),
       );
       this.editing.set(false);
+      this.rights.set(false);
     } catch (e) {
       this.error.set(toProblem(e).detail);
     } finally {
@@ -248,6 +292,8 @@ export class GarageCarPage {
     this.nickname.set(c?.nickname ?? '');
     this.description.set(c?.description ?? '');
     this.current.set(c?.current ?? true);
+    this.share.set(c?.sharePhotos ?? false);
+    this.rights.set(false);
     this.editing.set(false);
   }
 
@@ -263,7 +309,7 @@ export class GarageCarPage {
   }
 
   protected val(e: Event): string {
-    return (e.target as HTMLInputElement | HTMLTextAreaElement).value;
+    return (e.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value;
   }
 
   private async load(id: number): Promise<void> {

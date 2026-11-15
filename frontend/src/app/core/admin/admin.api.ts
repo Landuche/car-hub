@@ -1,4 +1,5 @@
 import { HttpClient, HttpEventType } from '@angular/common/http';
+import type { PhotoAngle } from '../../shared/labels';
 import { Injectable, inject } from '@angular/core';
 import { filter, firstValueFrom, map, tap } from 'rxjs';
 import { BodyType, Brand, CarModel, Consumption, Fuel, Origin, VersionDetail } from '../api/catalog.models';
@@ -121,6 +122,24 @@ export class AdminApi {
           filter((e) => e.type === HttpEventType.Response),
           map((e) => e.body!),
         ),
+    );
+  }
+
+  /** Foto oficial de um ângulo (em ângulo único, substitui a anterior). */
+  putPhoto(id: number, angle: PhotoAngle, photo: Blob) {
+    const body = new FormData();
+    body.append('file', photo, 'foto.jpg');
+    return firstValueFrom(this.http.post<VersionDetail>(`/api/admin/versions/${id}/photos`, body, { params: { angle } }));
+  }
+
+  deletePhoto(id: number, photoId: number) {
+    return firstValueFrom(this.http.delete<VersionDetail>(`/api/admin/versions/${id}/photos/${photoId}`));
+  }
+
+  /** Moderação: esconde (ou mostra) uma foto de dono na página da versão. */
+  hideOwnerPhoto(photoId: number, hidden: boolean) {
+    return firstValueFrom(
+      this.http.put<void>(`/api/admin/owner-photos/${photoId}/hidden`, null, { params: { value: hidden } }),
     );
   }
 

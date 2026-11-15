@@ -14,7 +14,8 @@ import {
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { CatalogApi } from '../../core/api/catalog.api';
-import { Mark, VersionSummary } from '../../core/api/catalog.models';
+import { Mark, VersionDetail, VersionSummary } from '../../core/api/catalog.models';
+import { ANGLES, ANGLE_LABEL, PhotoAngle } from '../../shared/labels';
 import { CompareStore, MAX_COMPARE, versionLabel } from '../../core/compare.store';
 import { money } from '../../shared/format';
 import { CarArt } from '../../shared/ui/car-art';
@@ -70,6 +71,29 @@ export class ComparePage implements OnInit {
   protected readonly max = MAX_COMPARE;
 
   protected readonly versions = computed(() => ok(this.comparison)?.versions ?? []);
+
+  // ---- ângulo das fotos ---------------------------------------------------------
+  protected readonly angle = signal<PhotoAngle>('FRONT_34');
+  protected readonly angleLabel = ANGLE_LABEL;
+  /** Ângulos que pelo menos um carro tem (oficial ou de dono). "Outros" fica de fora: não dá para comparar. */
+  protected readonly angles = computed(() => {
+    const have = new Set<PhotoAngle>(['FRONT_34']);
+    for (const v of this.versions()) {
+      v.photos.forEach((p) => have.add(p.angle));
+      v.ownerPhotos.forEach((p) => p.angle && have.add(p.angle));
+    }
+    return ANGLES.filter((a) => a.key !== 'OTHER' && have.has(a.key));
+  });
+
+  /** Foto do ângulo: oficial; sem oficial, a mais recente de um dono (com crédito); na frente 3/4, a capa. */
+  protected photoFor(v: VersionDetail): { url: string; owner?: string } | null {
+    const a = this.angle();
+    const official = v.photos.find((p) => p.angle === a);
+    if (official) return { url: official.thumbUrl };
+    const owner = v.ownerPhotos.find((p) => p.angle === a);
+    if (owner) return { url: owner.thumbUrl, owner: owner.ownerName };
+    return a === 'FRONT_34' && v.photoUrl ? { url: v.photoUrl } : null;
+  }
 
   /** Histórico FIPE de quem tem código; o gráfico só aparece com 2+ meses em alguma versão. */
   private readonly histories = this.api.fipeHistories(() =>

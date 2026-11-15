@@ -1,4 +1,5 @@
 import type { Criterion } from './reviews.api';
+import type { PhotoAngle } from '../../shared/labels';
 // Espelho dos contratos do backend (dev.carhub.catalog.web.CatalogDtos).
 
 export type BodyType = 'SEDAN' | 'HATCH' | 'SUV' | 'WAGON' | 'COUPE' | 'CONVERTIBLE' | 'PICKUP';
@@ -84,6 +85,27 @@ export interface VersionDetail {
   ratingCount: number;
   /** Média de cada critério da opinião dos donos ("ECONOMY" → 8.2). */
   ratingCriteria: Partial<Record<Criterion, number>>;
+  /** Fotos oficiais na ordem dos ângulos (a primeira é a capa). */
+  photos: CatalogPhoto[];
+  /** Fotos que os donos autorizaram mostrar (mais recentes primeiro). */
+  ownerPhotos: OwnerPhoto[];
+}
+
+export interface CatalogPhoto {
+  id: number;
+  angle: PhotoAngle;
+  url: string;
+  thumbUrl: string;
+}
+
+export interface OwnerPhoto {
+  id: number;
+  angle: PhotoAngle | null;
+  url: string;
+  thumbUrl: string;
+  carId: number;
+  ownerName: string;
+  ownerSlug: string;
 }
 
 /** Números calculados no backend a partir da ficha (null quando falta entrada). */

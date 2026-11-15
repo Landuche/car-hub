@@ -1,5 +1,6 @@
 package dev.carhub.garage;
 
+import dev.carhub.catalog.domain.PhotoAngle;
 import dev.carhub.garage.GarageService.AddInput;
 import dev.carhub.garage.GarageService.GarageCar;
 import dev.carhub.garage.GarageService.GarageCard;
@@ -76,11 +77,19 @@ public class GarageController {
         return garage.reorder(userId(jwt), in.ids());
     }
 
-    /** multipart/form-data com o campo "file" (JPG ou PNG, até 5 MB). */
+    /** multipart/form-data com o campo "file" (JPG ou PNG, até 5 MB) e o ângulo opcional. */
     @PostMapping(path = "/api/me/garage/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public GarageCar addPhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
-                              @RequestParam("file") MultipartFile file) throws IOException {
-        return garage.addPhoto(userId(jwt), id, file.getBytes());
+                              @RequestParam("file") MultipartFile file,
+                              @RequestParam(required = false) PhotoAngle angle) throws IOException {
+        return garage.addPhoto(userId(jwt), id, file.getBytes(), angle);
+    }
+
+    /** Ângulo da foto (sem "value" = sem ângulo). */
+    @PutMapping("/api/me/garage/{id}/photos/{photoId}/angle")
+    public GarageCar setAngle(@AuthenticationPrincipal Jwt jwt, @PathVariable long id, @PathVariable long photoId,
+                              @RequestParam(required = false) PhotoAngle value) {
+        return garage.setPhotoAngle(userId(jwt), id, photoId, value);
     }
 
     @DeleteMapping("/api/me/garage/{id}/photos/{photoId}")

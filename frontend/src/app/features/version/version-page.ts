@@ -1,9 +1,12 @@
 import { ok } from '../../shared/resource';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, numberAttribute, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, numberAttribute, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { GarageApi } from '../../core/api/garage.api';
+import { AdminApi } from '../../core/admin/admin.api';
+import { Lightbox, LightboxItem } from '../../shared/ui/lightbox';
+import { ANGLE_LABEL } from '../../shared/labels';
 import { AuthService } from '../../core/auth/auth.service';
 import { CarArt } from '../../shared/ui/car-art';
 import { BODY_LABEL, FUEL_LABEL, ORIGIN_LABEL } from '../../shared/labels';
@@ -20,7 +23,7 @@ import { CompareStore, versionLabel } from '../../core/compare.store';
 /** Ficha da versão: cabeçalho, números-chave e seções recolhíveis. */
 @Component({
   selector: 'app-version-page',
-  imports: [RouterLink, CarArt, FipeChart, StandingRow, CountUp, ReviewsSection],
+  imports: [RouterLink, CarArt, FipeChart, StandingRow, CountUp, ReviewsSection, Lightbox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './version-page.html',
 })
@@ -133,8 +136,49 @@ export class VersionPage {
       .filter((d) => d.cell !== null);
   });
 
+  // ---- fotos -------------------------------------------------------------------
+  protected readonly angleLabel = ANGLE_LABEL;
+  /** Foto oficial mostrada no cabeçalho (índice em v.photos); volta para a capa ao trocar de versão. */
+  protected readonly shown = linkedSignal<number | undefined, number>({ source: () => this.id(), computation: () => 0 });
+  protected readonly shownIndex = computed(() => Math.min(this.shown(), Math.max(0, (ok(this.version)?.photos.length ?? 1) - 1)));
+  protected readonly shownPhoto = computed(() => ok(this.version)?.photos[this.shownIndex()] ?? null);
+
+  /** O visualizador mostra as oficiais ou as dos donos, conforme onde a pessoa clicou. */
+  private readonly lightboxSource = signal<'official' | 'owners'>('official');
+  protected readonly lightboxIndex = signal<number | null>(null);
+  protected readonly lightboxItems = computed<LightboxItem[]>(() => {
+    const v = ok(this.version);
+    if (!v) return [];
+    const name = `${v.brand.name} ${v.model.name} ${v.name} ${v.year}`;
+    return this.lightboxSource() === 'official'
+      ? v.photos.map((p) => ({ url: p.url, caption: `${name} · ${ANGLE_LABEL[p.angle]}` }))
+      : v.ownerPhotos.map((p) => ({
+          url: p.url,
+          caption: `${name}${p.angle ? ' · ' + ANGLE_LABEL[p.angle] : ''} · foto de ${p.ownerName}`,
+          link: ['/garagem', p.carId],
+          linkLabel: 'ver na garagem',
+        }));
+  });
+
+  protected openOfficial(i: number): void {
+    this.lightboxSource.set('official');
+    this.lightboxIndex.set(i);
+  }
+
+  protected openOwner(i: number): void {
+    this.lightboxSource.set('owners');
+    this.lightboxIndex.set(i);
+  }
+
+  /** Moderação: some da página da versão (continua na garagem da pessoa). */
+  protected async hideOwnerPhoto(photoId: number): Promise<void> {
+    await this.adminApi.hideOwnerPhoto(photoId, true);
+    this.version.reload();
+  }
+
   // ---- garagem -----------------------------------------------------------------
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
+  private readonly adminApi = inject(AdminApi);
   private readonly garage = inject(GarageApi);
   protected readonly addingToGarage = signal(false);
 

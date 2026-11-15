@@ -103,7 +103,6 @@ export const OWNER_ROWS: CompareRow[] = [
 /** Seções do comparativo: preço, a ficha (mesmo SHEET_SCHEMA da versão), consumo e métricas. */
 export const COMPARE_SCHEMA: CompareSection[] = [
   { id: 'price', title: 'Preço', rows: PRICE_ROWS },
-  { id: 'owners', title: 'Opinião dos donos', rows: OWNER_ROWS },
   ...SHEET_SCHEMA.filter((s) => !s.dynamicRows).map((s) => ({
     id: s.id,
     title: s.title,
@@ -118,6 +117,7 @@ export const COMPARE_SCHEMA: CompareSection[] = [
   })),
   { id: 'efficiency', title: 'Consumo e autonomia', rows: EFFICIENCY_ROWS },
   { id: 'metrics', title: 'Números calculados', rows: METRIC_ROWS },
+  { id: 'owners', title: 'Opinião dos donos', rows: OWNER_ROWS },
 ];
 
 export interface FilledRow {
