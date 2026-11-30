@@ -58,6 +58,7 @@ Números no JSON usam ponto (`10.5`). No CSV, vírgula ou ponto funcionam.
 | `drive.transmission` | `MANUAL` `AUTOMATIC` `CVT` `AUTOMATED` |
 | `drive.drivetrain` | `FWD` `RWD` `AWD` |
 | `chassis.steering` | `MECHANICAL` `HYDRAULIC` `ELECTRIC` |
+| `equipment.*` (itens) | `STANDARD` (de série) `OPTIONAL` (opcional) `ABSENT` (não tem). **Sem certeza, omita**: omitido fica "sem informação", que é diferente de "não tem". |
 | `consumption[].energy` | `GASOLINE` `ETHANOL` `DIESEL` `ELECTRICITY` |
 
 **Consumo × combustível da versão:** gasolina → `GASOLINE`; etanol → `ETHANOL`; flex → `GASOLINE`/`ETHANOL`; diesel → `DIESEL`; híbrido → `GASOLINE`/`ETHANOL`; híbrido plug-in → os dois + `ELECTRICITY`; elétrico → `ELECTRICITY`.
@@ -79,3 +80,9 @@ Entregue o `importacao.schema.json` e esta página, e peça:
 > Gere um JSON válido segundo este schema para as versões X, Y e Z. Use exatamente as unidades e os enums documentados. Quando não tiver certeza de um valor, **omita o campo** em vez de estimar. Não invente código FIPE.
 
 Depois valide na aba Importar antes de gravar. Confira as fontes que a IA usou: o projeto não copia dados de outros catálogos (veja SPEC.md), então prefira fichas oficiais dos fabricantes.
+
+## Equipamentos
+
+Números: `equipment.airbags` (0 a 12), `equipment.ncapStars` (estrelas no Latin NCAP, 0 a 5) e `equipment.ncapYear`
+(ano do teste). Itens (`STANDARD`, `OPTIONAL` ou `ABSENT`): `abs`, `stabilityControl`, `tractionControl`, `isofix`, `hillStartAssist`, `autonomousBraking`, `airConditioning`, `climateControl`, `smartphoneMirroring`, `rearCamera`, `parkingSensors`, `cruiseControl`, `adaptiveCruise`, `ledHeadlights`.
+

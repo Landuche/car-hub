@@ -1,5 +1,6 @@
 package dev.carhub.catalog.domain.sheet;
 
+import dev.carhub.catalog.domain.Enums.Availability;
 import dev.carhub.catalog.domain.Enums.Aspiration;
 import dev.carhub.catalog.domain.Enums.CamDrive;
 import dev.carhub.catalog.domain.Enums.CylinderArrangement;
@@ -140,5 +141,30 @@ public final class SheetSections {
             @Positive @Digits(integer = 3, fraction = 1) @Column(name = "city", precision = 4, scale = 1) BigDecimal city,
             @Positive @Digits(integer = 3, fraction = 1) @Column(name = "highway", precision = 4, scale = 1) BigDecimal highway
     ) {
+    }
+
+    /** Equipamentos: segurança e conforto/tecnologia. Item null = sem informação (não é "não tem"). */
+    @Embeddable
+    public record Equipment(
+            @Min(0) @Max(12) @Column(name = "airbags") Short airbags,
+            @Min(0) @Max(5) @Column(name = "ncap_stars") Short ncapStars,
+            @Min(1997) @Max(2100) @Column(name = "ncap_year") Short ncapYear,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_abs") Availability abs,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_stability") Availability stabilityControl,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_traction") Availability tractionControl,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_isofix") Availability isofix,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_hill_assist") Availability hillStartAssist,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_auto_braking") Availability autonomousBraking,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_air_conditioning") Availability airConditioning,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_climate_control") Availability climateControl,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_smartphone") Availability smartphoneMirroring,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_rear_camera") Availability rearCamera,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_parking_sensors") Availability parkingSensors,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_cruise_control") Availability cruiseControl,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_adaptive_cruise") Availability adaptiveCruise,
+            @Enumerated(EnumType.STRING) @Column(name = "eq_led_headlights") Availability ledHeadlights
+    ) {
+        public static final Equipment EMPTY = new Equipment(null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null);
     }
 }

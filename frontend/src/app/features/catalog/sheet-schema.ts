@@ -11,6 +11,8 @@ export interface SheetField {
   key: string;
   label: string;
   unit?: string;
+  /** Subdivisão dentro da seção ("Segurança"); a ficha mostra um título quando muda. */
+  group?: string;
   value: (s: TechnicalSheet) => string | null;
 }
 
@@ -156,6 +158,38 @@ export const SHEET_SCHEMA: SheetSection[] = [
       { key: 'payloadKg', label: 'Carga útil', unit: 'kg', value: n('dimensions', 'payloadKg') },
       { key: 'seats', label: 'Lugares', value: n('dimensions', 'seats') },
       { key: 'doors', label: 'Portas', value: n('dimensions', 'doors') },
+    ],
+  },
+  {
+    id: 'equipment',
+    title: 'Equipamentos',
+    fields: [
+      { key: 'airbags', label: 'Airbags', group: 'Segurança', value: n('equipment', 'airbags') },
+      {
+        key: 'ncapStars',
+        label: 'Latin NCAP',
+        group: 'Segurança',
+        value: (s) => {
+          const stars = raw(s, 'equipment', 'ncapStars');
+          const year = raw(s, 'equipment', 'ncapYear');
+          if (typeof stars !== 'number') return null;
+          return `${stars} ${stars === 1 ? 'estrela' : 'estrelas'}${typeof year === 'number' ? ` (${year})` : ''}`;
+        },
+      },
+      { key: 'abs', label: 'Freios ABS', group: 'Segurança', value: e('equipment', 'abs') },
+      { key: 'stabilityControl', label: 'Controle de estabilidade', group: 'Segurança', value: e('equipment', 'stabilityControl') },
+      { key: 'tractionControl', label: 'Controle de tração', group: 'Segurança', value: e('equipment', 'tractionControl') },
+      { key: 'isofix', label: 'Isofix', group: 'Segurança', value: e('equipment', 'isofix') },
+      { key: 'hillStartAssist', label: 'Assistente de partida em rampa', group: 'Segurança', value: e('equipment', 'hillStartAssist') },
+      { key: 'autonomousBraking', label: 'Frenagem autônoma de emergência', group: 'Segurança', value: e('equipment', 'autonomousBraking') },
+      { key: 'airConditioning', label: 'Ar-condicionado', group: 'Conforto e tecnologia', value: e('equipment', 'airConditioning') },
+      { key: 'climateControl', label: 'Ar digital automático', group: 'Conforto e tecnologia', value: e('equipment', 'climateControl') },
+      { key: 'smartphoneMirroring', label: 'CarPlay / Android Auto', group: 'Conforto e tecnologia', value: e('equipment', 'smartphoneMirroring') },
+      { key: 'rearCamera', label: 'Câmera de ré', group: 'Conforto e tecnologia', value: e('equipment', 'rearCamera') },
+      { key: 'parkingSensors', label: 'Sensor de estacionamento', group: 'Conforto e tecnologia', value: e('equipment', 'parkingSensors') },
+      { key: 'cruiseControl', label: 'Piloto automático', group: 'Conforto e tecnologia', value: e('equipment', 'cruiseControl') },
+      { key: 'adaptiveCruise', label: 'Piloto automático adaptativo', group: 'Conforto e tecnologia', value: e('equipment', 'adaptiveCruise') },
+      { key: 'ledHeadlights', label: 'Faróis de LED', group: 'Conforto e tecnologia', value: e('equipment', 'ledHeadlights') },
     ],
   },
   {

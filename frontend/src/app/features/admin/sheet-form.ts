@@ -23,7 +23,7 @@ export interface FormField {
   ethanolOnly?: boolean;
 }
 
-export type SectionId = 'performance' | 'engine' | 'drive' | 'chassis' | 'dimensions';
+export type SectionId = 'performance' | 'engine' | 'drive' | 'chassis' | 'dimensions' | 'equipment';
 
 export interface FormSection {
   id: SectionId;
@@ -96,6 +96,25 @@ const FIELDS: Record<SectionId, FormField[]> = {
     f('dimensions', 'seats', 'Lugares', 'int'),
     f('dimensions', 'doors', 'Portas', 'int'),
   ],
+  equipment: [
+    f('equipment', 'airbags', 'Airbags', 'int'),
+    f('equipment', 'ncapStars', 'Latin NCAP (estrelas)', 'int', { placeholder: '0 a 5' }),
+    f('equipment', 'ncapYear', 'Ano do teste', 'int'),
+    f('equipment', 'abs', 'Freios ABS', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+    f('equipment', 'stabilityControl', 'Controle de estabilidade', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+    f('equipment', 'tractionControl', 'Controle de tração', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+    f('equipment', 'isofix', 'Isofix', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+    f('equipment', 'hillStartAssist', 'Partida em rampa', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+    f('equipment', 'autonomousBraking', 'Frenagem autônoma', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+    f('equipment', 'airConditioning', 'Ar-condicionado', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+    f('equipment', 'climateControl', 'Ar digital automático', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+    f('equipment', 'smartphoneMirroring', 'CarPlay / Android Auto', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+    f('equipment', 'rearCamera', 'Câmera de ré', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+    f('equipment', 'parkingSensors', 'Sensor de estacionamento', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+    f('equipment', 'cruiseControl', 'Piloto automático', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+    f('equipment', 'adaptiveCruise', 'Piloto adaptativo', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+    f('equipment', 'ledHeadlights', 'Faróis de LED', 'enum', { options: ['STANDARD', 'OPTIONAL', 'ABSENT'] }),
+  ],
 };
 
 export const SHEET_FORM: FormSection[] = SHEET_SCHEMA.filter((s) => s.id !== 'consumption').map((s) => ({
@@ -150,7 +169,7 @@ export interface ParseResult {
 /** Texto dos inputs → payload do PUT /sheet. Vazio vira null; "10,5" vira 10.5. */
 export function toSheetInput(state: SheetFormState): ParseResult {
   const errors: Record<string, string> = {};
-  const sheet: SheetInput = { performance: {}, engine: {}, drive: {}, chassis: {}, dimensions: {}, consumption: [] };
+  const sheet: SheetInput = { performance: {}, engine: {}, drive: {}, chassis: {}, dimensions: {}, equipment: {}, consumption: [] };
 
   for (const section of SHEET_FORM) {
     for (const field of section.fields) {

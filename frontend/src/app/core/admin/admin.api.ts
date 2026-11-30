@@ -19,6 +19,7 @@ export interface SheetInput {
   drive: Record<string, unknown>;
   chassis: Record<string, unknown>;
   dimensions: Record<string, unknown>;
+  equipment: Record<string, unknown>;
   consumption: Omit<Consumption, 'unit'>[];
 }
 

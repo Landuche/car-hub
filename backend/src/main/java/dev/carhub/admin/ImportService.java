@@ -217,6 +217,7 @@ public class ImportService {
                     merge(sheet.drive(), patch.drive()),
                     merge(sheet.chassis(), patch.chassis()),
                     merge(sheet.dimensions(), patch.dimensions()),
+                    merge(sheet.equipment(), patch.equipment()),
                     consumption);
         }
         versions.flush();

@@ -17,6 +17,7 @@ import dev.carhub.catalog.domain.sheet.SheetSections.ConsumptionFigure;
 import dev.carhub.catalog.domain.sheet.SheetSections.Dimensions;
 import dev.carhub.catalog.domain.sheet.SheetSections.Drive;
 import dev.carhub.catalog.domain.sheet.SheetSections.Engine;
+import dev.carhub.catalog.domain.sheet.SheetSections.Equipment;
 import dev.carhub.catalog.domain.sheet.SheetSections.Performance;
 import dev.carhub.catalog.repository.BrandRepository;
 import dev.carhub.catalog.repository.CarModelRepository;
@@ -160,6 +161,7 @@ public class AdminService {
                 or(in.drive(), Drive.EMPTY),
                 or(in.chassis(), Chassis.EMPTY),
                 or(in.dimensions(), Dimensions.EMPTY),
+                or(in.equipment(), Equipment.EMPTY),
                 consumption);
     }
 

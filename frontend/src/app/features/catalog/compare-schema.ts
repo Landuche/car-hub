@@ -199,6 +199,7 @@ export function numericOf(key: string, v: VersionDetail): number | null {
     }
   }
   if (key.startsWith('rating.')) return v.ratingCriteria?.[key.slice('rating.'.length) as Criterion] ?? null;
+  if (key === 'equipment.airbags' || key === 'equipment.ncapStars') return n(s.equipment?.[key.slice('equipment.'.length)]);
   if (key.startsWith('dimensions.')) return n(s.dimensions[key.slice('dimensions.'.length)]);
   if (key.startsWith('metrics.')) return n(v.metrics[key.slice('metrics.'.length) as keyof DerivedMetrics]);
   return null;

@@ -14,6 +14,7 @@ import dev.carhub.catalog.domain.sheet.SheetSections.ConsumptionFigure;
 import dev.carhub.catalog.domain.sheet.SheetSections.Dimensions;
 import dev.carhub.catalog.domain.sheet.SheetSections.Drive;
 import dev.carhub.catalog.domain.sheet.SheetSections.Engine;
+import dev.carhub.catalog.domain.sheet.SheetSections.Equipment;
 import dev.carhub.catalog.domain.sheet.SheetSections.Performance;
 import dev.carhub.fipe.FipeQueryService.Latest;
 import dev.carhub.review.Criterion;
@@ -79,10 +80,11 @@ public final class CatalogDtos {
             Drive drive,
             Chassis chassis,
             Dimensions dimensions,
+            Equipment equipment,
             List<ConsumptionDto> consumption
     ) {
         static SheetDto of(TechnicalSheet s) {
-            return new SheetDto(s.performance(), s.engine(), s.drive(), s.chassis(), s.dimensions(),
+            return new SheetDto(s.performance(), s.engine(), s.drive(), s.chassis(), s.dimensions(), s.equipment(),
                     s.consumption().stream().map(ConsumptionDto::of).toList());
         }
     }

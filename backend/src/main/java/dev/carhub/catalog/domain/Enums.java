@@ -50,4 +50,7 @@ public final class Enums {
     public enum Drivetrain { FWD, RWD, AWD }
 
     public enum Steering { MECHANICAL, HYDRAULIC, ELECTRIC }
+
+    /** Equipamento na versão: de série, opcional ou não tem (null = sem informação). */
+    public enum Availability { STANDARD, OPTIONAL, ABSENT }
 }

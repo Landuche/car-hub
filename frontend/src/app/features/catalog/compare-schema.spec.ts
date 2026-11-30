@@ -15,7 +15,7 @@ export function fakeVersion(id: number, patch: { engine?: Record<string, unknown
     origin: null,
     fipeCode: null,
     photoUrl: null,
-    sheet: { performance: {}, engine: patch.engine ?? {}, drive: {}, chassis: {}, dimensions: patch.dims ?? {}, consumption: [] },
+    sheet: { performance: {}, engine: patch.engine ?? {}, drive: {}, chassis: {}, dimensions: patch.dims ?? {}, equipment: {}, consumption: [] },
     metrics: {
       weightToPowerKgPerCv: null, weightToTorqueKgPerKgfm: null, specificPowerCvPerL: null,
       specificTorqueKgfmPerL: null, unitDisplacementCc: null, sidewallFrontMm: null,

@@ -53,6 +53,8 @@ export interface TechnicalSheet {
   drive: Record<string, unknown>;
   chassis: Record<string, unknown>;
   dimensions: Record<string, unknown>;
+  /** Itens: STANDARD (de série) | OPTIONAL | ABSENT; null = sem informação. Mais airbags e Latin NCAP. */
+  equipment: Record<string, unknown>;
   consumption: Consumption[];
 }
 

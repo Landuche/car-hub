@@ -7,6 +7,7 @@ import dev.carhub.catalog.domain.sheet.SheetSections.Chassis;
 import dev.carhub.catalog.domain.sheet.SheetSections.ConsumptionFigure;
 import dev.carhub.catalog.domain.sheet.SheetSections.Dimensions;
 import dev.carhub.catalog.domain.sheet.SheetSections.Drive;
+import dev.carhub.catalog.domain.sheet.SheetSections.Equipment;
 import dev.carhub.catalog.domain.sheet.SheetSections.Engine;
 import dev.carhub.catalog.domain.sheet.SheetSections.Performance;
 import jakarta.validation.Valid;
@@ -53,6 +54,7 @@ final class AdminDtos {
             @Valid Drive drive,
             @Valid Chassis chassis,
             @Valid Dimensions dimensions,
+            @Valid Equipment equipment,
             @Valid List<ConsumptionFigure> consumption
     ) {
     }

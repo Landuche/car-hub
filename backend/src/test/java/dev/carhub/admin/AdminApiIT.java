@@ -139,6 +139,23 @@ class AdminApiIT {
     }
 
     @Test
+    void equipmentKeepsUnknownApartFromAbsent() throws Exception {
+        long v = idOfSeeded("passat");
+        var sheet = "{\"equipment\":{\"airbags\":6,\"ncapStars\":4,\"ncapYear\":2019,"
+                + "\"abs\":\"STANDARD\",\"rearCamera\":\"OPTIONAL\",\"ledHeadlights\":\"ABSENT\"}}";
+        assertThat(send("PUT", "/api/admin/versions/" + v + "/sheet", sheet)).hasStatusOk().bodyJson()
+                .hasPathSatisfying("$.sheet.equipment.airbags", x -> x.assertThat().asNumber().isEqualTo(6))
+                .hasPathSatisfying("$.sheet.equipment.rearCamera", x -> x.assertThat().isEqualTo("OPTIONAL"))
+                .hasPathSatisfying("$.sheet.equipment.ledHeadlights", x -> x.assertThat().isEqualTo("ABSENT"))
+                // não informado continua null (sem informação), não vira "não tem"
+                .hasPathSatisfying("$.sheet.equipment.isofix", x -> x.assertThat().isNull());
+        assertThat(send("PUT", "/api/admin/versions/" + v + "/sheet", "{\"equipment\":{\"airbags\":20}}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(send("PUT", "/api/admin/versions/" + v + "/sheet", "{\"equipment\":{\"abs\":\"TALVEZ\"}}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void consumptionMustMatchTheFuel() throws Exception {
         long gasolineOnly = idOfSeeded("323i");
         assertThat(send("PUT", "/api/admin/versions/" + gasolineOnly + "/sheet",

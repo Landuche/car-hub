@@ -55,6 +55,9 @@ final class CompareAttributes {
             new Attribute("dimensions.fuelTankL", HIGHER_IS_BETTER, s -> dec(s.sheet().dimensions().fuelTankL())),
             new Attribute("dimensions.payloadKg", HIGHER_IS_BETTER, s -> dec(s.sheet().dimensions().payloadKg())),
 
+            new Attribute("equipment.airbags", HIGHER_IS_BETTER, s -> dec(s.sheet().equipment().airbags())),
+            new Attribute("equipment.ncapStars", HIGHER_IS_BETTER, s -> dec(s.sheet().equipment().ncapStars())),
+
             new Attribute("consumption.city", HIGHER_IS_BETTER,
                     s -> pick(s.metrics().bestCity()), s -> unit(s.metrics().bestCity())),
             new Attribute("consumption.highway", HIGHER_IS_BETTER,

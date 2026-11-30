@@ -2,7 +2,7 @@ import { TechnicalSheet } from '../../core/api/catalog.models';
 import { fillSheet } from './sheet-schema';
 
 const empty = (): TechnicalSheet => ({
-  performance: {}, engine: {}, drive: {}, chassis: {}, dimensions: {}, consumption: [],
+  performance: {}, engine: {}, drive: {}, chassis: {}, dimensions: {}, equipment: {}, consumption: [],
 });
 
 function row(sheet: TechnicalSheet, key: string): string | undefined {

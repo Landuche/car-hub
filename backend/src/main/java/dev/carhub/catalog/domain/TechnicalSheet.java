@@ -6,6 +6,7 @@ import dev.carhub.catalog.domain.sheet.SheetSections.ConsumptionFigure;
 import dev.carhub.catalog.domain.sheet.SheetSections.Dimensions;
 import dev.carhub.catalog.domain.sheet.SheetSections.Drive;
 import dev.carhub.catalog.domain.sheet.SheetSections.Engine;
+import dev.carhub.catalog.domain.sheet.SheetSections.Equipment;
 import dev.carhub.catalog.domain.sheet.SheetSections.Performance;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -59,6 +60,9 @@ public class TechnicalSheet {
     @Embedded
     private Dimensions dimensions;
 
+    @Embedded
+    private Equipment equipment;
+
     @ElementCollection
     @CollectionTable(name = "consumption", joinColumns = @JoinColumn(name = "version_id"))
     private Set<ConsumptionFigure> consumption = new HashSet<>();
@@ -106,6 +110,10 @@ public class TechnicalSheet {
         return Objects.requireNonNullElse(dimensions, Dimensions.EMPTY);
     }
 
+    public Equipment equipment() {
+        return Objects.requireNonNullElse(equipment, Equipment.EMPTY);
+    }
+
     /** Consumo por fonte de energia, em ordem estável (gasolina, etanol, diesel, eletricidade). */
     public List<ConsumptionFigure> consumption() {
         return consumption.stream().sorted(Comparator.comparing(ConsumptionFigure::energy)).toList();
@@ -116,8 +124,15 @@ public class TechnicalSheet {
         return DerivedMetrics.of(engine(), dimensions(), chassis(), consumption());
     }
 
+    /** Troca a ficha mantendo os equipamentos. */
     public void replace(Performance performance, Engine engine, Drive drive,
                         Chassis chassis, Dimensions dimensions, List<ConsumptionFigure> consumption) {
+        replace(performance, engine, drive, chassis, dimensions, equipment(), consumption);
+    }
+
+    public void replace(Performance performance, Engine engine, Drive drive, Chassis chassis,
+                        Dimensions dimensions, Equipment equipment, List<ConsumptionFigure> consumption) {
+        this.equipment = equipment;
         this.performance = performance;
         this.engine = engine;
         this.drive = drive;

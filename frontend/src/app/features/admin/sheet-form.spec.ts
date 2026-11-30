@@ -23,6 +23,7 @@ describe('sheet form round trip', () => {
     drive: {},
     chassis: { tiresFront: '205/55 R16' },
     dimensions: {},
+    equipment: {},
     consumption: [{ energy: 'GASOLINE', city: 10.2, highway: null, unit: 'km/l' }],
   };
 

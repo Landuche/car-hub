@@ -34,6 +34,9 @@ export const ORIGIN_LABEL: Record<Origin, string> = {
 
 /** Rótulos dos enums da ficha técnica. */
 export const ENUM_LABEL: Record<string, string> = {
+  STANDARD: 'De série',
+  OPTIONAL: 'Opcional',
+  ABSENT: 'Não tem',
   FRONT: 'Dianteiro',
   MID: 'Central',
   REAR: 'Traseiro',

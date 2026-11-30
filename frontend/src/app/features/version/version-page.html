@@ -271,7 +271,10 @@
               <div class="grid gap-x-8 gap-y-2 py-6 md:grid-cols-[13rem_1fr]">
                 <h3 class="font-display text-lg font-bold tracking-tight [font-stretch:112%]">{{ s.section.title }}</h3>
                 <dl class="grid sm:grid-cols-2 sm:gap-x-10">
-                  @for (r of s.rows; track r.field.key) {
+                  @for (r of s.rows; track r.field.key; let i = $index) {
+                    @if (r.field.group && r.field.group !== s.rows[i - 1]?.field?.group) {
+                      <dt class="col-span-full pt-3 pb-1 text-xs font-semibold tracking-wide text-ink-3 uppercase first:pt-0 sm:col-span-2">{{ r.field.group }}</dt>
+                    }
                     <div class="flex items-baseline justify-between gap-4 border-b border-dashed border-line py-2">
                       <dt class="text-sm text-ink-2">{{ r.field.label }}</dt>
                       <dd class="text-right text-sm font-medium tabular-nums">

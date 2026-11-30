@@ -109,6 +109,29 @@
             "doors": { "type": ["integer", "null"], "minimum": 0, "maximum": 6 }
           }
         },
+        "equipment": {
+          "type": "object", "additionalProperties": false,
+          "description": "STANDARD = de série, OPTIONAL = opcional, ABSENT = não tem. Sem certeza: omita (fica 'sem informação').",
+          "properties": {
+            "airbags": { "type": ["integer", "null"], "minimum": 0, "maximum": 12 },
+            "ncapStars": { "type": ["integer", "null"], "minimum": 0, "maximum": 5, "description": "estrelas no Latin NCAP" },
+            "ncapYear": { "type": ["integer", "null"], "minimum": 1997, "maximum": 2100, "description": "ano do teste do Latin NCAP" },
+            "abs": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] },
+            "stabilityControl": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] },
+            "tractionControl": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] },
+            "isofix": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] },
+            "hillStartAssist": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] },
+            "autonomousBraking": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] },
+            "airConditioning": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] },
+            "climateControl": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] },
+            "smartphoneMirroring": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] },
+            "rearCamera": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] },
+            "parkingSensors": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] },
+            "cruiseControl": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] },
+            "adaptiveCruise": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] },
+            "ledHeadlights": { "enum": ["STANDARD", "OPTIONAL", "ABSENT", null] }
+          }
+        },
         "consumption": {
           "type": ["array", "null"],
           "description": "Uma linha por energia. Quando enviado, substitui o consumo inteiro da versão.",
