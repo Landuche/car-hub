@@ -119,9 +119,16 @@ export class VersionPage {
       typeof v === 'number'
         ? { value: v, decimals: Number.isInteger(v) ? 0 : Math.round(v * 10) === v * 10 ? 1 : 2 }
         : { value: null, decimals: 0 };
+    const bestOf = (label: string, gasoline: unknown, ethanol: unknown) => {
+      const g = typeof gasoline === 'number' ? gasoline : null;
+      const e = typeof ethanol === 'number' ? ethanol : null;
+      if (e !== null && (g === null || e > g)) return { label: `${label} (etanol)`, ...val(e) };
+      return { label, ...val(g) };
+    };
     return [
-      { label: 'Potência', ...val(s.engine['powerCv']), unit: 'cv' },
-      { label: 'Torque', ...val(s.engine['torqueKgfm']), unit: 'kgfm' },
+      // flex: o maior número (normalmente o do etanol), avisando de qual combustível é
+      { ...bestOf('Potência', s.engine['powerCv'], s.engine['powerCvEthanol']), unit: 'cv' },
+      { ...bestOf('Torque', s.engine['torqueKgfm'], s.engine['torqueKgfmEthanol']), unit: 'kgfm' },
       { label: '0–100 km/h', ...val(s.performance['accel0To100S']), unit: 's' },
       { label: 'Vel. máxima', ...val(s.performance['topSpeedKmh']), unit: 'km/h' },
     ];

@@ -62,10 +62,34 @@ public final class SheetSections {
             @Positive @Max(25000) @Column(name = "power_rpm") Integer powerRpm,
             @Positive @Digits(integer = 3, fraction = 2) @Column(name = "torque_kgfm", precision = 5, scale = 2) BigDecimal torqueKgfm,
             @Positive @Max(25000) @Column(name = "torque_rpm") Integer torqueRpm,
-            @Positive @Max(25000) @Column(name = "max_rpm") Integer maxRpm
+            @Positive @Max(25000) @Column(name = "max_rpm") Integer maxRpm,
+            // Flex: potência e torque no etanol (os campos acima são os da gasolina)
+            @Positive @Digits(integer = 4, fraction = 1) @Column(name = "power_cv_ethanol", precision = 5, scale = 1) BigDecimal powerCvEthanol,
+            @Positive @Max(25000) @Column(name = "power_rpm_ethanol") Integer powerRpmEthanol,
+            @Positive @Digits(integer = 3, fraction = 2) @Column(name = "torque_kgfm_ethanol", precision = 5, scale = 2) BigDecimal torqueKgfmEthanol,
+            @Positive @Max(25000) @Column(name = "torque_rpm_ethanol") Integer torqueRpmEthanol
     ) {
         public static final Engine EMPTY = new Engine(null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+
+        /** Maior potência entre gasolina e etanol (o que entra no comparativo e nas contas). */
+        public BigDecimal bestPowerCv() {
+            return max(powerCv, powerCvEthanol);
+        }
+
+        public BigDecimal bestTorqueKgfm() {
+            return max(torqueKgfm, torqueKgfmEthanol);
+        }
+
+        public boolean hasEthanolFigures() {
+            return powerCvEthanol != null || powerRpmEthanol != null || torqueKgfmEthanol != null || torqueRpmEthanol != null;
+        }
+
+        private static BigDecimal max(BigDecimal a, BigDecimal b) {
+            if (a == null) return b;
+            if (b == null) return a;
+            return a.max(b);
+        }
     }
 
     @Embeddable

@@ -208,6 +208,8 @@ public class ImportService {
         SheetInput patch = in.sheet();
         var consumption = patch != null && patch.consumption() != null ? patch.consumption() : sheet.consumption();
         AdminService.checkEnergies(fuel, consumption);
+        AdminService.checkEthanolEngine(fuel, patch != null && patch.engine() != null
+                ? merge(sheet.engine(), patch.engine()) : sheet.engine());
         if (patch != null) {
             sheet.replace(
                     merge(sheet.performance(), patch.performance()),

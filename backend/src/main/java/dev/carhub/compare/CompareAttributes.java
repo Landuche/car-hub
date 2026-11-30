@@ -44,8 +44,9 @@ final class CompareAttributes {
             new Attribute("performance.accel0To100S", LOWER_IS_BETTER, s -> s.sheet().performance().accel0To100S()),
 
             new Attribute("engine.displacementCc", NEUTRAL, s -> dec(s.sheet().engine().displacementCc())),
-            new Attribute("engine.power", HIGHER_IS_BETTER, s -> s.sheet().engine().powerCv()),
-            new Attribute("engine.torque", HIGHER_IS_BETTER, s -> s.sheet().engine().torqueKgfm()),
+            // flex: entra o maior número (normalmente o do etanol), como no consumo
+            new Attribute("engine.power", HIGHER_IS_BETTER, s -> s.sheet().engine().bestPowerCv()),
+            new Attribute("engine.torque", HIGHER_IS_BETTER, s -> s.sheet().engine().bestTorqueKgfm()),
 
             new Attribute("dimensions.lengthMm", NEUTRAL, s -> dec(s.sheet().dimensions().lengthMm())),
             new Attribute("dimensions.wheelbaseMm", NEUTRAL, s -> dec(s.sheet().dimensions().wheelbaseMm())),

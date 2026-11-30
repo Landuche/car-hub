@@ -159,6 +159,8 @@ export class VersionEditor {
 
   /** Energias permitidas pelo combustível escolhido no formulário (salvo junto). */
   protected readonly allowedEnergies = computed(() => ENERGIES_FOR[this.identity().fuel] ?? []);
+  /** Potência/torque no etanol só aparecem para versões que rodam com etanol. */
+  protected readonly runsOnEthanol = computed(() => this.allowedEnergies().includes('ETHANOL'));
   protected readonly addableEnergies = computed(() => {
     const used = new Set(this.sheet().consumption.map((c) => c.energy));
     return this.allowedEnergies().filter((e) => !used.has(e));

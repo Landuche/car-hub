@@ -21,7 +21,8 @@ class DerivedMetricsTest {
     // Números inventados para o teste (não são de nenhum carro real).
     private static Engine engine(Integer cc, Short cyl, String cv, String kgfm) {
         return new Engine(null, null, null, cyl, null, cc, null, null, null, null, null, null, null, null,
-                cv == null ? null : new BigDecimal(cv), null, kgfm == null ? null : new BigDecimal(kgfm), null, null);
+                cv == null ? null : new BigDecimal(cv), null, kgfm == null ? null : new BigDecimal(kgfm), null, null,
+                null, null, null, null);
     }
 
     private static Dimensions dims(Integer weight, Integer tank) {
@@ -45,6 +46,18 @@ class DerivedMetricsTest {
         assertThat(m.specificPowerCvPerL()).isEqualByComparingTo("75.0");
         assertThat(m.specificTorqueKgfmPerL()).isEqualByComparingTo("10.00");
         assertThat(m.unitDisplacementCc()).isEqualByComparingTo("500.0");
+    }
+
+    @Test
+    void flexUsesTheHigherFigureFromEthanol() {
+        // 2000 cm³, 1200 kg; gasolina 150 cv / 20 kgfm, etanol 160 cv / 21 kgfm
+        var e = new Engine(null, null, null, (short) 4, null, 2000, null, null, null, null, null, null, null, null,
+                new BigDecimal("150"), null, new BigDecimal("20"), null, null,
+                new BigDecimal("160"), null, new BigDecimal("21"), null);
+        assertThat(e.bestPowerCv()).isEqualByComparingTo("160");
+        var m = DerivedMetrics.of(e, dims(1200, null), Chassis.EMPTY, List.of());
+        assertThat(m.weightToPowerKgPerCv()).isEqualByComparingTo("7.50");
+        assertThat(m.specificPowerCvPerL()).isEqualByComparingTo("80.0");
     }
 
     @Test

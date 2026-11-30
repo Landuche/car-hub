@@ -19,6 +19,8 @@ export interface FormField {
   placeholder?: string;
   /** Ocupa a linha inteira no grid. */
   wide?: boolean;
+  /** Só aparece quando a versão roda com etanol (flex e híbridos flex). */
+  ethanolOnly?: boolean;
 }
 
 export type SectionId = 'performance' | 'engine' | 'drive' | 'chassis' | 'dimensions';
@@ -60,6 +62,10 @@ const FIELDS: Record<SectionId, FormField[]> = {
     f('engine', 'powerRpm', 'a', 'int', { unit: 'rpm' }),
     f('engine', 'torqueKgfm', 'Torque', 'dec', { unit: 'kgfm' }),
     f('engine', 'torqueRpm', 'a', 'int', { unit: 'rpm' }),
+    f('engine', 'powerCvEthanol', 'Potência no etanol', 'dec', { unit: 'cv', ethanolOnly: true }),
+    f('engine', 'powerRpmEthanol', 'a', 'int', { unit: 'rpm', ethanolOnly: true }),
+    f('engine', 'torqueKgfmEthanol', 'Torque no etanol', 'dec', { unit: 'kgfm', ethanolOnly: true }),
+    f('engine', 'torqueRpmEthanol', 'a', 'int', { unit: 'rpm', ethanolOnly: true }),
     f('engine', 'maxRpm', 'Rotação máxima', 'int', { unit: 'rpm' }),
   ],
   drive: [

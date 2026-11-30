@@ -129,6 +129,16 @@ class AdminApiIT {
     }
 
     @Test
+    void ethanolFiguresOnlyForVersionsThatRunOnEthanol() throws Exception {
+        long v = idOfSeeded("323i"); // gasolina
+        var sheet = "{\"engine\":{\"powerCv\":150,\"powerCvEthanol\":160}}";
+        assertThat(send("PUT", "/api/admin/versions/" + v + "/sheet", sheet)).hasStatus(HttpStatus.BAD_REQUEST);
+        long flex = idOfSeeded("civic"); // flex
+        assertThat(send("PUT", "/api/admin/versions/" + flex + "/sheet", sheet)).hasStatusOk().bodyJson()
+                .hasPathSatisfying("$.sheet.engine.powerCvEthanol", x -> x.assertThat().asNumber().isEqualTo(160));
+    }
+
+    @Test
     void consumptionMustMatchTheFuel() throws Exception {
         long gasolineOnly = idOfSeeded("323i");
         assertThat(send("PUT", "/api/admin/versions/" + gasolineOnly + "/sheet",

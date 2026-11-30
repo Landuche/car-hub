@@ -121,7 +121,7 @@ class CompareApiIT {
         Engine engine = new Engine(e.position(), e.layout(), e.code(), e.cylinders(), e.cylinderArrangement(),
                 e.displacementCc(), e.boreMm(), e.strokeMm(), e.compressionRatio(), e.valvesPerCylinder(),
                 e.valvetrain(), e.camDrive(), e.aspiration(), e.fuelSystem(),
-                powerCv == null ? null : new BigDecimal(powerCv), null, null, null, null);
+                powerCv == null ? null : new BigDecimal(powerCv), null, null, null, null, null, null, null, null);
         Dimensions dims = new Dimensions(null, null, null, null, null, null, weightKg, null, null, null, null, null);
         s.replace(s.performance(), engine, s.drive(), s.chassis(), dims, consumption);
     }

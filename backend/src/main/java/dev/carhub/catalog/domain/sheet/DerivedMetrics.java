@@ -55,8 +55,8 @@ public record DerivedMetrics(
 
     public static DerivedMetrics of(Engine engine, Dimensions dims, Chassis chassis, List<ConsumptionFigure> consumption) {
         BigDecimal weight = dec(dims.weightKg());
-        BigDecimal power = engine.powerCv();
-        BigDecimal torque = engine.torqueKgfm();
+        BigDecimal power = engine.bestPowerCv();
+        BigDecimal torque = engine.bestTorqueKgfm();
         BigDecimal liters = dec(engine.displacementCc()) == null ? null
                 : dec(engine.displacementCc()).divide(THOUSAND, 6, RoundingMode.HALF_UP);
 

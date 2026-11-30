@@ -184,9 +184,9 @@ export function numericOf(key: string, v: VersionDetail): number | null {
     case 'engine.displacementCc':
       return n(s.engine['displacementCc']);
     case 'engine.power':
-      return n(s.engine['powerCv']);
+      return best(n(s.engine['powerCv']), n(s.engine['powerCvEthanol']));
     case 'engine.torque':
-      return n(s.engine['torqueKgfm']);
+      return best(n(s.engine['torqueKgfm']), n(s.engine['torqueKgfmEthanol']));
     case 'consumption.city':
       return v.metrics.bestCity?.value ?? null;
     case 'consumption.highway':
@@ -202,6 +202,11 @@ export function numericOf(key: string, v: VersionDetail): number | null {
   if (key.startsWith('dimensions.')) return n(s.dimensions[key.slice('dimensions.'.length)]);
   if (key.startsWith('metrics.')) return n(v.metrics[key.slice('metrics.'.length) as keyof DerivedMetrics]);
   return null;
+}
+
+/** Flex: o maior entre gasolina e etanol (como no backend). */
+function best(a: number | null, b: number | null): number | null {
+  return a === null ? b : b === null ? a : Math.max(a, b);
 }
 
 /** Barras proporcionais ao maior valor; precisa de pelo menos 2 números e todos na mesma unidade. */

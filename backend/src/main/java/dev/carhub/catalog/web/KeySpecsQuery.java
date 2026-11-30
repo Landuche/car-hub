@@ -29,7 +29,7 @@ class KeySpecsQuery {
             return out;
         }
         db.sql("""
-                SELECT s.version_id, s.power_cv, s.accel_0_100_s,
+                SELECT s.version_id, greatest(s.power_cv, s.power_cv_ethanol) AS power_cv, s.accel_0_100_s,
                        (SELECT max(c.city) FROM consumption c
                          WHERE c.version_id = s.version_id AND c.energy <> 'ELECTRICITY') AS city
                 FROM technical_sheet s WHERE s.version_id IN (:ids)

@@ -30,6 +30,7 @@ Arquivos de apoio nesta pasta:
 |---|---|---|
 | `powerCv` | cv | kW × 1,35962 · hp × 1,01387 |
 | `torqueKgfm` | kgfm | Nm ÷ 9,80665 |
+| `powerCvEthanol`, `torqueKgfmEthanol` | cv, kgfm | **só versões flex**: o número no etanol. Nelas, `powerCv`/`torqueKgfm` são os da gasolina. Em versão que não roda com etanol, a importação recusa. |
 | `accel0To100S` | segundos | |
 | `topSpeedKmh` | km/h | mph × 1,60934 |
 | dimensões (`...Mm`) | mm | |

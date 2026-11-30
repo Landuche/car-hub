@@ -127,6 +127,7 @@ public class AdminService {
         apply(v, in, uniqueSlug(v.getModel().getId(), in, id));
         TechnicalSheet sheet = sheets.findById(id).orElseThrow();
         checkEnergies(in.fuel(), sheet.consumption());
+        checkEthanolEngine(in.fuel(), sheet.engine());
         versions.flush();
         return catalog.detail(id);
     }
@@ -151,6 +152,7 @@ public class AdminService {
         List<ConsumptionFigure> consumption = in.consumption() == null ? List.of()
                 : in.consumption().stream().filter(Objects::nonNull).toList();
         checkEnergies(fuel, consumption);
+        checkEthanolEngine(fuel, or(in.engine(), Engine.EMPTY));
         TechnicalSheet sheet = sheets.findById(v.getId()).orElseGet(() -> sheets.save(TechnicalSheet.emptyFor(v)));
         sheet.replace(
                 or(in.performance(), Performance.EMPTY),
@@ -256,6 +258,14 @@ public class AdminService {
         if (!wrong.isEmpty()) {
             throw Problems.badRequest("Consumo inválido",
                     "Versão " + fuel + " não pode ter consumo de " + wrong + ". Permitido: " + allowed + ".");
+        }
+    }
+
+    /** Potência/torque no etanol só fazem sentido em versão que roda com etanol (flex e híbridos flex). */
+    static void checkEthanolEngine(Fuel fuel, Engine engine) {
+        if (engine != null && engine.hasEthanolFigures() && !ALLOWED_ENERGY.get(fuel).contains(ETHANOL)) {
+            throw Problems.badRequest("Motor inválido",
+                    "Potência e torque no etanol só para versões que rodam com etanol (flex). Esta é " + fuel + ".");
         }
     }
 

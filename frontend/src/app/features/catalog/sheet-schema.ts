@@ -100,12 +100,20 @@ export const SHEET_SCHEMA: SheetSection[] = [
       {
         key: 'power',
         label: 'Potência máxima',
-        value: (s) => atRpm(raw(s, 'engine', 'powerCv'), 'cv', raw(s, 'engine', 'powerRpm')),
+        value: (s) =>
+          perFuel(
+            atRpm(raw(s, 'engine', 'powerCv'), 'cv', raw(s, 'engine', 'powerRpm')),
+            atRpm(raw(s, 'engine', 'powerCvEthanol'), 'cv', raw(s, 'engine', 'powerRpmEthanol')),
+          ),
       },
       {
         key: 'torque',
         label: 'Torque máximo',
-        value: (s) => atRpm(raw(s, 'engine', 'torqueKgfm'), 'kgfm', raw(s, 'engine', 'torqueRpm')),
+        value: (s) =>
+          perFuel(
+            atRpm(raw(s, 'engine', 'torqueKgfm'), 'kgfm', raw(s, 'engine', 'torqueRpm')),
+            atRpm(raw(s, 'engine', 'torqueKgfmEthanol'), 'kgfm', raw(s, 'engine', 'torqueRpmEthanol')),
+          ),
       },
       { key: 'maxRpm', label: 'Rotação máxima', unit: 'rpm', value: n('engine', 'maxRpm') },
     ],
@@ -170,6 +178,13 @@ export const SHEET_SCHEMA: SheetSection[] = [
 ];
 
 /** "140 cv a 6.300 rpm". */
+/** Flex: "116 cv a 5.500 rpm (gasolina) · 128 cv a 5.500 rpm (etanol)"; senão, o valor único. */
+function perFuel(gasoline: string | null, ethanol: string | null): string | null {
+  if (!ethanol) return gasoline;
+  if (!gasoline) return `${ethanol} (etanol)`;
+  return `${gasoline} (gasolina) · ${ethanol} (etanol)`;
+}
+
 function atRpm(value: unknown, unit: string, rpm: unknown): string | null {
   if (typeof value !== 'number') return null;
   const base = `${smartNum(value)} ${unit}`;

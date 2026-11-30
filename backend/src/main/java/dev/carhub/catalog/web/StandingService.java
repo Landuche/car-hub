@@ -65,9 +65,10 @@ public class StandingService {
     public Standing of(Long versionId) {
         List<Row> rows = db.sql("""
                 SELECT v.id, m.body_type,
-                       s.power_cv AS power, s.torque_kgfm AS torque, s.accel_0_100_s AS accel,
+                       greatest(s.power_cv, s.power_cv_ethanol) AS power,
+                       greatest(s.torque_kgfm, s.torque_kgfm_ethanol) AS torque, s.accel_0_100_s AS accel,
                        s.top_speed_kmh AS top_speed, s.trunk_l AS trunk,
-                       round(s.weight_kg::numeric / NULLIF(s.power_cv, 0), 2) AS weight_to_power,
+                       round(s.weight_kg::numeric / NULLIF(greatest(s.power_cv, s.power_cv_ethanol), 0), 2) AS weight_to_power,
                        (SELECT max(c.city) FROM consumption c
                          WHERE c.version_id = v.id AND c.energy <> 'ELECTRICITY') AS city
                 FROM car_version v
