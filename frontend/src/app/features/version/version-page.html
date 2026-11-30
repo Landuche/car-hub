@@ -157,8 +157,7 @@
       <!-- Onde ele fica -->
       @if (standingData()?.metrics?.length) {
         <section aria-labelledby="standing-title">
-          <p class="kicker">01 — No catálogo</p>
-          <h2 id="standing-title" class="display mt-2 text-3xl sm:text-4xl">Onde ele fica</h2>
+          <h2 id="standing-title" class="display text-3xl sm:text-4xl">Onde ele fica</h2>
           <p class="mt-2 max-w-xl text-sm text-ink-2">
             Cada ponto é um carro do CarHub. A régua vai do pior (esquerda) ao melhor (direita).
           </p>
@@ -174,8 +173,7 @@
       @if (fipeData(); as h) {
         @if (h.points.length) {
           <section aria-labelledby="fipe-title">
-            <p class="kicker">02 — Mercado</p>
-            <div class="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
               <h2 id="fipe-title" class="display text-3xl sm:text-4xl">Preço FIPE</h2>
               <p class="font-mono text-[11px] text-ink-3">Código {{ h.fipeCode }}@if (h.yearLabel) { · {{ h.yearLabel }} }</p>
             </div>
@@ -209,8 +207,7 @@
       <!-- Fotos dos donos -->
       @if (v.ownerPhotos.length) {
         <section id="fotos-dos-donos" class="scroll-mt-24" aria-labelledby="owner-photos-title">
-          <p class="kicker">Das garagens</p>
-          <div class="mt-2 mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <h2 id="owner-photos-title" class="display text-3xl sm:text-4xl">Fotos dos donos</h2>
             <p class="text-sm text-ink-2">{{ v.ownerPhotos.length }} {{ v.ownerPhotos.length === 1 ? 'foto' : 'fotos' }} de quem tem ou teve</p>
           </div>
@@ -237,16 +234,14 @@
 
       <!-- Opinião dos donos -->
       <section id="donos" class="scroll-mt-24" aria-labelledby="owners-title">
-        <p class="kicker">03 — Quem dirige</p>
-        <h2 id="owners-title" class="display mt-2 mb-6 text-3xl sm:text-4xl">Opinião dos donos</h2>
+        <h2 id="owners-title" class="display mb-6 text-3xl sm:text-4xl">Opinião dos donos</h2>
         <app-reviews-section [versionId]="v.id" (changed)="version.reload()" />
       </section>
 
       <!-- Números calculados -->
       @if (derived().length) {
         <section aria-labelledby="derived-title">
-          <p class="kicker">04 — Contas feitas</p>
-          <h2 id="derived-title" class="display mt-2 text-3xl sm:text-4xl">Números calculados</h2>
+          <h2 id="derived-title" class="display text-3xl sm:text-4xl">Números calculados</h2>
           <dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             @for (d of derived(); track d.row.key) {
               <div class="rounded-2xl border border-line bg-surface p-4 sm:p-5" [attr.title]="d.row.hint">
@@ -265,8 +260,7 @@
 
       <!-- Ficha técnica -->
       <section aria-labelledby="sheet-title">
-        <p class="kicker">05 — Tudo</p>
-        <div class="mt-2 flex items-end justify-between gap-4">
+        <div class="flex items-end justify-between gap-4">
           <h2 id="sheet-title" class="display text-3xl sm:text-4xl">Ficha técnica</h2>
           <p class="num text-xs text-ink-3">{{ filledCount() }} campos</p>
         </div>

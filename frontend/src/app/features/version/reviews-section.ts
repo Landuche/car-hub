@@ -69,6 +69,14 @@ type Scores = Partial<Record<Criterion, number>>;
             </div>
             <app-review-card [review]="m" />
           </div>
+        } @else if (!editing()) {
+          <div class="card flex flex-wrap items-center justify-between gap-3 p-5">
+            <div>
+              <p class="font-medium">Tem ou já teve esse carro?</p>
+              <p class="text-sm text-ink-2">Dê nota para consumo, conforto, manutenção e o resto.</p>
+            </div>
+            <button type="button" class="btn-primary h-10 px-5" (click)="editing.set(true)">Avaliar</button>
+          </div>
         } @else {
           <form class="card p-5" (submit)="$event.preventDefault(); save()" aria-labelledby="my-review-title">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -130,9 +138,7 @@ type Scores = Partial<Record<Criterion, number>>;
               <button type="submit" class="btn-primary h-10 px-5 disabled:opacity-50" [disabled]="busy() || !canSave()">
                 {{ busy() ? 'Publicando…' : mine() ? 'Salvar alterações' : 'Publicar avaliação' }}
               </button>
-              @if (mine()) {
-                <button type="button" class="btn-ghost h-10 px-4" (click)="editing.set(false)">Cancelar</button>
-              }
+              <button type="button" class="btn-ghost h-10 px-4" (click)="cancelEdit()">Cancelar</button>
               @if (ratedCount() < minRated) {
                 <span class="text-xs text-ink-3">Faltam {{ minRated - ratedCount() }} {{ minRated - ratedCount() === 1 ? 'critério' : 'critérios' }}</span>
               }
@@ -236,6 +242,12 @@ export class ReviewsSection {
       else next[c] = n;
       return next;
     });
+  }
+
+  /** Fecha o formulário e volta ao que estava salvo (ou vazio). */
+  protected cancelEdit(): void {
+    this.resetForm(this.mine());
+    this.editing.set(false);
   }
 
   protected startEdit(r: Review): void {
