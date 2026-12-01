@@ -116,18 +116,20 @@
 
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         @for (slot of slots(); track slot.angle) {
-          @let shown = slot.pending?.previewUrl ?? (slot.removing ? null : slot.saved?.thumbUrl ?? null);
-          <div>
+          @let shown = slot.pending?.previewUrl ?? slot.saved?.thumbUrl ?? null;
+          <div class="relative">
             <label class="group relative block cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition"
                    [class.border-accent]="dragging() === slot.angle || slot.pending || slot.removing"
                    [class.border-line]="!(dragging() === slot.angle || slot.pending || slot.removing)"
                    (dragover)="onDragOver(slot.angle, $event)" (dragleave)="dragging.set(null)" (drop)="onDrop(slot.angle, $event)">
               @if (shown) {
-                <img [src]="shown" [alt]="slot.label" class="aspect-[16/10] w-full object-cover" />
+                <img [src]="shown" [alt]="slot.label" class="aspect-[16/10] w-full object-cover transition"
+                     [class.opacity-30]="slot.removing && !slot.pending" [class.grayscale]="slot.removing && !slot.pending" />
+                @if (slot.removing && !slot.pending) {
+                  <span class="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-xs font-semibold text-worst">será removida ao salvar</span>
+                }
               } @else {
-                <div class="grid aspect-[16/10] place-items-center bg-surface-2 text-xs text-ink-3">
-                  {{ slot.removing ? 'será removida' : 'sem foto' }}
-                </div>
+                <div class="grid aspect-[16/10] place-items-center bg-surface-2 text-xs text-ink-3">sem foto</div>
               }
               <span class="absolute top-1.5 left-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
                 {{ slot.label }}
@@ -142,12 +144,21 @@
               <input #picker type="file" class="sr-only" accept="image/jpeg,image/png,image/webp"
                      [disabled]="preparing() || saving()" (change)="onPick(slot.angle, picker)" />
             </label>
-            <div class="mt-1 flex h-6 items-center gap-2 text-[11px]">
+            @if (slot.pending || (slot.saved && !slot.removing)) {
+              <button type="button" class="absolute top-1.5 right-1.5 z-10 grid size-7 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-worst"
+                      (click)="slot.pending ? discardUpload(slot.pending.key) : toggleRemoval(slot.saved!.id)"
+                      [attr.aria-label]="(slot.pending ? 'Descartar a foto nova de ' : 'Remover a foto de ') + slot.label"
+                      [title]="slot.pending ? 'Descartar a nova' : 'Remover foto'">
+                <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            }
+            <div class="mt-1 flex h-6 items-center gap-2 text-xs">
               @if (slot.pending) {
-                <button type="button" class="text-ink-3 hover:text-ink" (click)="discardUpload(slot.pending.key)">descartar nova</button>
+                <button type="button" class="text-ink-2 hover:text-ink" (click)="discardUpload(slot.pending.key)">Descartar a nova</button>
               } @else if (slot.saved) {
-                <button type="button" class="text-ink-3" [class.hover:text-worst]="!slot.removing" (click)="toggleRemoval(slot.saved.id)">
-                  {{ slot.removing ? 'manter' : 'remover' }}
+                <button type="button" class="text-ink-2" [class.hover:text-worst]="!slot.removing" [class.font-medium]="slot.removing"
+                        (click)="toggleRemoval(slot.saved.id)">
+                  {{ slot.removing ? 'Desfazer remoção' : 'Remover foto' }}
                 </button>
               }
             </div>
@@ -165,7 +176,15 @@
                     [class.border-worst]="removing" [class.border-transparent]="!removing" [class.opacity-40]="removing"
                     (click)="toggleRemoval(o.id)" [attr.aria-label]="removing ? 'Manter esta foto' : 'Remover esta foto'"
                     [title]="removing ? 'clique para manter' : 'clique para remover'">
-              <img [src]="o.thumbUrl" alt="" class="h-full w-full object-cover" />
+              <img [src]="o.thumbUrl" alt="" class="h-full w-full object-cover" [class.grayscale]="removing" />
+              <span class="absolute top-1 right-1 grid size-5 place-items-center rounded-full text-white {{ removing ? 'bg-worst' : 'bg-black/60' }}"
+                    aria-hidden="true">
+                @if (removing) {
+                  <svg viewBox="0 0 24 24" class="size-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5" /></svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" class="size-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                }
+              </span>
             </button>
           }
           @for (u of otherUploads(); track u.key) {
@@ -173,6 +192,9 @@
                     (click)="discardUpload(u.key)" title="clique para descartar">
               <img [src]="u.previewUrl" alt="" class="h-full w-full object-cover" />
               <span class="absolute right-1 bottom-1 rounded bg-accent px-1 text-[9px] font-semibold text-accent-ink">nova</span>
+              <span class="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-black/60 text-white" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="size-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </span>
             </button>
           }
           <label class="grid h-16 w-24 cursor-pointer place-items-center rounded-lg border-2 border-dashed text-[11px] text-ink-3 transition hover:border-accent hover:text-accent"
