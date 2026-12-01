@@ -16,8 +16,6 @@ export interface CompareRow {
   key: string;
   label: string;
   hint?: string;
-  /** Linha filha da anterior (flex: "com etanol"), com rótulo recuado. */
-  sub?: boolean;
   value: (v: VersionDetail) => Cell | null;
 }
 
@@ -111,7 +109,6 @@ export const COMPARE_SCHEMA: CompareSection[] = [
     rows: s.fields.map<CompareRow>((f) => ({
       key: `${s.id}.${f.key}`,
       label: f.label,
-      sub: f.sub,
       value: (v) => {
         const text = f.value(v.sheet);
         return text === null ? null : { text, unit: f.unit, note: f.note?.(v.sheet) ?? undefined };

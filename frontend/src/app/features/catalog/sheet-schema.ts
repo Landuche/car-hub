@@ -13,10 +13,10 @@ export interface SheetField {
   unit?: string;
   /** Subdivisão dentro da seção ("Segurança"); a ficha mostra um título quando muda. */
   group?: string;
-  /** Linha filha da anterior (flex: "com etanol" logo abaixo da potência). */
-  sub?: boolean;
   value: (s: TechnicalSheet) => string | null;
-  /** Complemento curto do rótulo, quando faz sentido ("gasolina" em carro flex). */
+  /** Rótulo quando depende da ficha (flex: "Potência máxima (gasolina)", como no consumo). */
+  labelFor?: (s: TechnicalSheet) => string;
+  /** Nota da célula no comparativo, onde o rótulo é um só para todos os carros. */
   note?: (s: TechnicalSheet) => string | null;
 }
 
@@ -103,29 +103,29 @@ export const SHEET_SCHEMA: SheetSection[] = [
       { key: 'camDrive', label: 'Acionamento', value: e('engine', 'camDrive') },
       { key: 'aspiration', label: 'Aspiração', value: e('engine', 'aspiration') },
       { key: 'fuelSystem', label: 'Alimentação', value: t('engine', 'fuelSystem') },
-      // Flex: a linha principal é a da gasolina e o etanol vem numa linha filha logo abaixo.
+      // Flex: uma linha por combustível, como no consumo ("Potência máxima (gasolina)" e "(etanol)").
       {
         key: 'power',
         label: 'Potência máxima',
-        value: (s) => atRpm(raw(s, 'engine', 'powerCv'), 'cv', raw(s, 'engine', 'powerRpm')),
+        labelFor: (s) => (hasEthanol(s) ? 'Potência máxima (gasolina)' : 'Potência máxima'),
         note: (s) => (hasEthanol(s) ? 'gasolina' : null),
+        value: (s) => atRpm(raw(s, 'engine', 'powerCv'), 'cv', raw(s, 'engine', 'powerRpm')),
       },
       {
         key: 'powerEthanol',
-        label: 'com etanol',
-        sub: true,
+        label: 'Potência máxima (etanol)',
         value: (s) => atRpm(raw(s, 'engine', 'powerCvEthanol'), 'cv', raw(s, 'engine', 'powerRpmEthanol')),
       },
       {
         key: 'torque',
         label: 'Torque máximo',
-        value: (s) => atRpm(raw(s, 'engine', 'torqueKgfm'), 'kgfm', raw(s, 'engine', 'torqueRpm')),
+        labelFor: (s) => (hasEthanol(s) ? 'Torque máximo (gasolina)' : 'Torque máximo'),
         note: (s) => (hasEthanol(s) ? 'gasolina' : null),
+        value: (s) => atRpm(raw(s, 'engine', 'torqueKgfm'), 'kgfm', raw(s, 'engine', 'torqueRpm')),
       },
       {
         key: 'torqueEthanol',
-        label: 'com etanol',
-        sub: true,
+        label: 'Torque máximo (etanol)',
         value: (s) => atRpm(raw(s, 'engine', 'torqueKgfmEthanol'), 'kgfm', raw(s, 'engine', 'torqueRpmEthanol')),
       },
       { key: 'maxRpm', label: 'Rotação máxima', unit: 'rpm', value: n('engine', 'maxRpm') },
@@ -238,7 +238,8 @@ function atRpm(value: unknown, unit: string, rpm: unknown): string | null {
 export interface SheetRow {
   field: SheetField;
   value: string;
-  note?: string | null;
+  /** Rótulo já resolvido para esta ficha. */
+  label?: string;
 }
 
 export interface FilledSection {
@@ -256,8 +257,8 @@ export function fillSheet(sheet: TechnicalSheet): FilledSection[] {
       return { section, rows, total: rows.length };
     }
     const rows = section.fields
-      .map((field) => ({ field, value: field.value(sheet), note: field.note?.(sheet) ?? null }))
-      .filter((r): r is SheetRow & { note: string | null } => r.value !== null);
+      .map((field) => ({ field, value: field.value(sheet), label: field.labelFor?.(sheet) ?? field.label }))
+      .filter((r): r is SheetRow & { label: string } => r.value !== null);
     return { section, rows, total: section.fields.length };
   });
 }

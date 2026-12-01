@@ -27,23 +27,23 @@ describe('fillSheet', () => {
     expect(row(s, 'torque')).toBe('17,7 kgfm');
   });
 
-  it('puts flex ethanol figures on a child row and tags the main row as gasoline', () => {
+  it('gives flex engines one row per fuel, like consumption', () => {
     const s = empty();
     s.engine = { powerCv: 116, powerCvEthanol: 120, torqueKgfm: 16.8, torqueKgfmEthanol: 17.6 };
     const rows = fillSheet(s).find((x) => x.section.id === 'engine')!.rows;
-    expect(rows.map((r) => [r.field.label, r.value, r.note ?? null, !!r.field.sub])).toEqual([
-      ['Potência máxima', '116 cv', 'gasolina', false],
-      ['com etanol', '120 cv', null, true],
-      ['Torque máximo', '16,8 kgfm', 'gasolina', false],
-      ['com etanol', '17,6 kgfm', null, true],
+    expect(rows.map((r) => [r.label, r.value])).toEqual([
+      ['Potência máxima (gasolina)', '116 cv'],
+      ['Potência máxima (etanol)', '120 cv'],
+      ['Torque máximo (gasolina)', '16,8 kgfm'],
+      ['Torque máximo (etanol)', '17,6 kgfm'],
     ]);
   });
 
-  it('leaves non-flex engines with a single untagged row', () => {
+  it('keeps the plain label when there is no ethanol figure', () => {
     const s = empty();
     s.engine = { powerCv: 140 };
     const rows = fillSheet(s).find((x) => x.section.id === 'engine')!.rows;
-    expect(rows.map((r) => [r.field.key, r.note ?? null])).toEqual([['power', null]]);
+    expect(rows.map((r) => r.label)).toEqual(['Potência máxima']);
   });
 
   it('lists one consumption row per energy, with its own unit', () => {

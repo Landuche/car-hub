@@ -169,10 +169,7 @@
                        [class]="narrow()
                          ? 'col-span-full px-2 pt-2.5 pb-0.5'
                          : 'sticky left-0 z-10 border-r border-line/70 bg-surface px-3 py-2.5 sm:px-4'">
-                    <span class="leading-tight" [class.pl-3]="r.row.sub"
-                          [class]="(r.row.sub ? 'text-ink-3 ' : 'text-ink-2 ') + (narrow() ? 'text-xs font-medium' : 'text-[13px] sm:text-sm')">
-                      @if (r.row.sub) { <span aria-hidden="true">↳ </span> }{{ r.row.label }}
-                    </span>
+                    <span class="leading-tight text-ink-2" [class]="narrow() ? 'text-xs font-medium' : 'text-[13px] sm:text-sm'">{{ r.row.label }}</span>
                     @if (r.row.hint) {
                       <span class="mt-0.5 hidden text-[11px] leading-tight text-ink-3 sm:block">{{ r.row.hint }}</span>
                     }

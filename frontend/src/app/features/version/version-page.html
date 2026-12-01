@@ -269,12 +269,8 @@
                     @if (r.field.group && r.field.group !== s.rows[i - 1]?.field?.group) {
                       <dt class="col-span-full pt-3 pb-1 text-xs font-semibold tracking-wide text-ink-3 uppercase first:pt-0 sm:col-span-2">{{ r.field.group }}</dt>
                     }
-                    <div class="flex items-baseline justify-between gap-4 border-b border-dashed border-line py-2"
-                         [class.pl-4]="r.field.sub">
-                      <dt class="text-sm" [class]="r.field.sub ? 'text-ink-3' : 'text-ink-2'">
-                        @if (r.field.sub) { <span aria-hidden="true">↳ </span> }{{ r.field.label }}
-                        @if (r.note) { <span class="ml-1 text-xs text-ink-3">({{ r.note }})</span> }
-                      </dt>
+                    <div class="flex items-baseline justify-between gap-4 border-b border-dashed border-line py-2">
+                      <dt class="text-sm text-ink-2">{{ r.label ?? r.field.label }}</dt>
                       <dd class="text-right text-sm font-medium tabular-nums">
                         {{ r.value }}@if (r.field.unit) {<span class="ml-1 font-normal text-ink-3">{{ r.field.unit }}</span>}
                       </dd>
