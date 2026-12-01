@@ -63,6 +63,16 @@ public class Version {
     @Column(name = "main_thumb")
     private String mainThumb;
 
+    /**
+     * Contadores de visita (ViewStore escreve por SQL). Só leitura aqui: salvar a
+     * versão no admin nunca pode zerar ou voltar um contador. Servem para ordenar.
+     */
+    @Column(name = "total_views", insertable = false, updatable = false)
+    private long totalViews;
+
+    @Column(name = "month_views", insertable = false, updatable = false)
+    private int monthViews;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private VersionStatus status = VersionStatus.ACTIVE;

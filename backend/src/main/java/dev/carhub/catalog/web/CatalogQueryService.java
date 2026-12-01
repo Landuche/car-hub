@@ -66,6 +66,23 @@ public class CatalogQueryService {
         return page.map(v -> VersionSummary.of(v, prices.get(v.getId()), specs.get(v.getId()), ratings.get(v.getId())));
     }
 
+    /** Resumos de versões ativas, na ordem pedida (ids inexistentes ou arquivados somem). */
+    public List<VersionSummary> summaries(List<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Version> byId = new java.util.HashMap<>();
+        versions.findWithModelByIdIn(ids).stream().filter(v -> v.getStatus() == VersionStatus.ACTIVE)
+                .forEach(v -> byId.put(v.getId(), v));
+        List<Long> found = ids.stream().filter(byId::containsKey).distinct().toList();
+        Map<Long, Latest> prices = fipe.latest(found);
+        var specs = keySpecs.of(found);
+        var ratings = reviews.stats(found);
+        return found.stream()
+                .map(id -> VersionSummary.of(byId.get(id), prices.get(id), specs.get(id), ratings.get(id)))
+                .toList();
+    }
+
     public VersionDetail detail(Long id) {
         var version = versions.findWithModelById(id)
                 .filter(v -> v.getStatus() == VersionStatus.ACTIVE)

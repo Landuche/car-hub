@@ -146,6 +146,13 @@ export class ComparePage implements OnInit {
     return `calc(var(--label-col) + ${n} * 12.25rem)`;
   });
 
+  /** Comparativos que outras pessoas fizeram com estes carros (do contador de visitas). */
+  protected readonly related = this.api.related(() => this.ids());
+
+  protected relatedLink(r: { versions: VersionSummary[] }): string {
+    return r.versions.map((v) => v.id).join(',');
+  }
+
   protected readonly markLabel = MARK_LABEL;
   protected readonly money = money;
 
@@ -159,6 +166,17 @@ export class ComparePage implements OnInit {
       });
       io.observe(el);
       onCleanup(() => io.disconnect());
+    });
+
+    // Contador de comparativos (interno): uma vez por conjunto aberto; o servidor deduplica no dia.
+    let counted = '';
+    effect(() => {
+      const ids = ok(this.comparison)?.versions.map((v) => v.id) ?? [];
+      const key = [...ids].sort((a, b) => a - b).join(',');
+      if (ids.length >= 2 && key !== counted) {
+        counted = key;
+        this.api.recordCompareView(ids);
+      }
     });
 
     // Mantém a bandeja do comparativo alinhada com o que está na tela.

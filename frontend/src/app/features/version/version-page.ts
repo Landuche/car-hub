@@ -224,5 +224,8 @@ export class VersionPage {
       const v = ok(this.version);
       if (v) this.title.setTitle(`${v.brand.name} ${v.model.name} ${v.name} ${v.year} — CarHub`);
     });
+
+    // Contador de visitas (interno): uma chamada por versão aberta; o servidor deduplica.
+    effect(() => this.api.recordView(this.id()));
   }
 }

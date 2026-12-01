@@ -1,7 +1,10 @@
 import { HttpClient, HttpParams, httpResource } from '@angular/common/http';
 import { Injectable, inject, resource } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Brand, CarModel, Comparison, FipeHistory, Page, SearchFilter, Standing, VersionDetail, VersionSummary } from './catalog.models';
+import {
+  Brand, CarModel, Comparison, FipeHistory, HomeData, Page, RelatedCompare, SearchFilter, SearchOrder, Standing, VersionDetail,
+  VersionSummary,
+} from './catalog.models';
 
 /**
  * Leituras do catálogo como httpResource: cada chamada devolve um recurso
@@ -63,6 +66,28 @@ export class CatalogApi {
     });
   }
 
+  home() {
+    return httpResource<HomeData>(() => '/api/home');
+  }
+
+  related(ids: () => number[]) {
+    return httpResource<RelatedCompare[]>(() => {
+      const v = ids();
+      return v.length ? { url: '/api/compare/related', params: { ids: v.join(',') } } : undefined;
+    }, { defaultValue: [] });
+  }
+
+  /** Conta uma visita na ficha (o servidor ignora repetição no dia, robôs e admins). Falha em silêncio. */
+  recordView(id: number): void {
+    this.http.post(`/api/versions/${id}/view`, null).subscribe({ error: () => undefined });
+  }
+
+  /** Conta um comparativo aberto (cada par de versões). Falha em silêncio. */
+  recordCompareView(ids: number[]): void {
+    if (ids.length < 2) return;
+    this.http.post('/api/compare/view', null, { params: { ids: ids.join(',') } }).subscribe({ error: () => undefined });
+  }
+
   brands() {
     return httpResource<Brand[]>(() => '/api/brands', { defaultValue: [] });
   }
@@ -80,12 +105,23 @@ export class CatalogApi {
   }
 }
 
+/** Ordem → parâmetros sort do Spring (sem sort, o backend usa "mais relevantes"). */
+const ORDER_SORT: Record<SearchOrder, string[]> = {
+  popular: ['totalViews,desc', 'modelYear,desc'],
+  newest: ['modelYear,desc'],
+  oldest: ['modelYear,asc'],
+};
+
 function toParams(f: SearchFilter): HttpParams {
   let p = new HttpParams();
   for (const [k, v] of Object.entries(f)) {
+    if (k === 'order') continue;
     if (v !== null && v !== undefined && v !== '') {
       p = p.set(k, String(v));
     }
+  }
+  for (const s of f.order ? ORDER_SORT[f.order] : []) {
+    p = p.append('sort', s);
   }
   return p;
 }

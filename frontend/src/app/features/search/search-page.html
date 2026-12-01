@@ -1,70 +1,104 @@
-<!-- Hero -->
-<section class="relative pt-12 pb-8 sm:pt-20 sm:pb-12">
+<!-- Hero: frase e busca à esquerda; à direita, um carro de verdade do catálogo -->
+<section class="relative grid items-center gap-10 pt-10 pb-10 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-14 lg:pt-20 lg:pb-14">
   <div aria-hidden="true"
-       class="pointer-events-none absolute inset-x-0 -top-16 -z-10 h-80 bg-[radial-gradient(60%_60%_at_50%_0%,var(--accent-soft),transparent)] opacity-80"></div>
+       class="pointer-events-none absolute inset-x-0 -top-16 -z-10 h-96 bg-[radial-gradient(55%_60%_at_70%_0%,var(--accent-soft),transparent)] opacity-80"></div>
 
-  <p class="kicker mb-6 flex items-center gap-2">
-    <span class="h-px w-8 bg-accent"></span> Ficha técnica · Comparativo · FIPE
-  </p>
-  <h1 class="display text-[40px] sm:text-[52px] lg:text-[66px]">
-    Todo carro tem uma ficha.<br class="hidden sm:block" /> 
-    <span class="text-ink-3">&#32;Compare as que importam.</span>
-  </h1>
-  <p class="mt-5 max-w-xl text-base text-ink-2 sm:text-lg">
-    Especificações completas, métricas calculadas e o histórico de preço da FIPE, lado a lado.
-  </p>
+  <div class="min-w-0">
+    <h1 class="display text-[40px] sm:text-[54px] lg:text-[64px]">
+      Ficha, preço<br class="hidden sm:block" /> e opinião
+      <span class="text-ink-3 sm:block">de quem tem.</span>
+    </h1>
+    <p class="mt-5 max-w-lg text-base text-ink-2 sm:text-lg">
+      A ficha técnica completa, a FIPE mês a mês e a nota dos donos. Coloque até 4 versões lado a lado e veja quem ganha em cada número.
+    </p>
 
-  <!-- Busca -->
-  <div class="relative mt-8">
-    <div class="card flex items-center gap-2 p-1.5 pl-4 focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15">
-      <svg viewBox="0 0 24 24" class="size-5 shrink-0 text-ink-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
-      </svg>
-      <input
-        type="search"
-        class="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3"
-        placeholder="Marca, modelo, versão ou ano — ex.: bmw 323i"
-        aria-label="Buscar carros"
-        role="combobox"
-        aria-autocomplete="list"
-        aria-controls="suggestions"
-        [attr.aria-expanded]="showSuggestions()"
-        [value]="text()"
-        (input)="text.set(value($event)); active.set(-1); focused.set(true)"
-        (focus)="focused.set(true)"
-        (blur)="blurSoon()"
-        (keydown)="onKey($event)"
-      />
-      <button type="button" class="btn-primary h-11 px-5" (click)="commit()">Buscar</button>
+    <!-- Busca -->
+    <div class="relative mt-8">
+      <div class="card flex items-center gap-2 p-1.5 pl-4 focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15">
+        <svg viewBox="0 0 24 24" class="size-5 shrink-0 text-ink-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          class="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3"
+          placeholder="Marca, modelo, versão ou ano — ex.: bmw 323i"
+          aria-label="Buscar carros"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="suggestions"
+          [attr.aria-expanded]="showSuggestions()"
+          [value]="text()"
+          (input)="text.set(value($event)); active.set(-1); focused.set(true)"
+          (focus)="focused.set(true)"
+          (blur)="blurSoon()"
+          (keydown)="onKey($event)"
+        />
+        <button type="button" class="btn-primary h-11 px-5" (click)="commit()">Buscar</button>
+      </div>
+
+      @if (showSuggestions()) {
+        <ul id="suggestions" role="listbox"
+            class="card absolute inset-x-0 top-full z-30 mt-2 overflow-hidden p-1.5 shadow-xl">
+          @for (s of suggestions.value()!.content; track s.id; let i = $index) {
+            <li role="option" [attr.aria-selected]="i === active()">
+              <button type="button"
+                      class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition"
+                      [class.bg-surface-2]="i === active()"
+                      (mouseenter)="active.set(i)"
+                      (mousedown)="open(s.id)">
+                <span class="num w-11 shrink-0 text-xs text-ink-3">{{ s.year }}</span>
+                <span class="min-w-0 flex-1 truncate text-sm">
+                  <span class="font-medium">{{ s.brand }} {{ s.model }}</span>
+                  <span class="text-ink-2"> {{ s.name }}</span>
+                </span>
+                @if (s.generation) { <span class="chip">{{ s.generation }}</span> }
+              </button>
+            </li>
+          }
+        </ul>
+      }
     </div>
 
-    @if (showSuggestions()) {
-      <ul id="suggestions" role="listbox"
-          class="card absolute inset-x-0 top-full z-30 mt-2 overflow-hidden p-1.5 shadow-xl">
-        @for (s of suggestions.value()!.content; track s.id; let i = $index) {
-          <li role="option" [attr.aria-selected]="i === active()">
-            <button type="button"
-                    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition"
-                    [class.bg-surface-2]="i === active()"
-                    (mouseenter)="active.set(i)"
-                    (mousedown)="open(s.id)">
-              <span class="num w-11 shrink-0 text-xs text-ink-3">{{ s.year }}</span>
-              <span class="min-w-0 flex-1 truncate text-sm">
-                <span class="font-medium">{{ s.brand }} {{ s.model }}</span>
-                <span class="text-ink-2"> {{ s.name }}</span>
-              </span>
-              @if (s.generation) { <span class="chip">{{ s.generation }}</span> }
-            </button>
-          </li>
+    <!-- Atalhos: modelos que existem no catálogo -->
+    @if (!hasFilters() && quickModels().length) {
+      <div class="mt-4 flex flex-wrap items-center gap-1.5 text-sm">
+        <span class="mr-1 text-ink-3">Experimente</span>
+        @for (m of quickModels(); track m.id) {
+          <button type="button" class="chip transition hover:border-ink/30 hover:text-ink" (click)="text.set(m.name); commit()">{{ m.name }}</button>
         }
-      </ul>
+      </div>
     }
+
+    <!-- Números do catálogo -->
+    @if (!hasFilters() && total()) {
+      <dl class="mt-8 flex flex-wrap gap-x-8 gap-y-3 border-t border-line pt-5">
+        <div>
+          <dt class="text-xs text-ink-3">Versões</dt>
+          <dd class="num text-2xl font-semibold">{{ total() }}</dd>
+        </div>
+        @if (brands.value()?.length) {
+          <div>
+            <dt class="text-xs text-ink-3">Marcas</dt>
+            <dd class="num text-2xl font-semibold">{{ brands.value()!.length }}</dd>
+          </div>
+        }
+        <div>
+          <dt class="text-xs text-ink-3">Lado a lado</dt>
+          <dd class="num text-2xl font-semibold">até 4</dd>
+        </div>
+      </dl>
+    }
+  </div>
+
+  <!-- Vitrine (só em tela larga: no celular a busca vem primeiro e o destaque abaixo já mostra carros) -->
+  <div class="hidden lg:block">
+    <app-hero-spotlight [versions]="spotlight()" />
   </div>
 </section>
 
 <!-- Comparativo em destaque (só na vitrine, sem filtros) -->
-@if (!hasFilters() && items().length) {
-  <div class="pb-10"><app-featured-compare [versions]="items().slice(0, 12)" /></div>
+@if (!hasFilters() && featured().length >= 2) {
+  <div class="pb-10"><app-featured-compare [cars]="featured()" /></div>
 }
 
 <!-- Filtros -->
@@ -123,9 +157,17 @@
         @if (filter().q) { para “{{ filter().q }}” }
       }
     </p>
-    @if (hasFilters()) {
-      <button type="button" class="btn-ghost h-8 px-3 text-xs" (click)="clear()">Limpar filtros</button>
-    }
+    <div class="flex items-center gap-2">
+      @if (hasFilters()) {
+        <button type="button" class="btn-ghost h-8 px-3 text-xs" (click)="clear()">Limpar filtros</button>
+      }
+      <select class="field h-8 w-auto text-xs" aria-label="Ordenar" [value]="filter().order ?? ''"
+              (change)="set({ order: value($event) || null })">
+        @for (o of orders; track o.label) {
+          <option [value]="o.key ?? ''" [selected]="o.key === filter().order">{{ o.label }}</option>
+        }
+      </select>
+    </div>
   </div>
 
   @if (results.error() && !items().length) {

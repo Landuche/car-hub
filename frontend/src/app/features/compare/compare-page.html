@@ -230,6 +230,34 @@
       </div>
     </div>
 
+    <!-- Comparativos relacionados: pares que outras pessoas compararam com estes carros -->
+    @if (related.value().length) {
+      <section class="mt-12" aria-labelledby="related-title">
+        <h2 id="related-title" class="pb-3 font-display text-lg font-bold tracking-tight [font-stretch:112%]">Quem viu este comparativo também comparou</h2>
+        <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          @for (r of related.value(); track relatedLink(r)) {
+            <li>
+              <a routerLink="/comparar" [queryParams]="{ v: relatedLink(r) }"
+                 class="card group flex items-center gap-3 p-2.5 transition hover:border-ink/20">
+                <div class="flex shrink-0 -space-x-3">
+                  @for (v of r.versions; track v.id) {
+                    <app-car-art class="size-12 rounded-full border-2 border-surface" [photoUrl]="v.thumbUrl ?? v.photoUrl"
+                                 [label]="v.model + ' ' + v.name" [bodyType]="v.bodyType" />
+                  }
+                </div>
+                <p class="min-w-0 text-sm leading-snug">
+                  @for (v of r.versions; track v.id; let last = $last) {
+                    <span class="font-semibold group-hover:text-accent">{{ v.model }}</span>
+                    <span class="text-ink-2"> {{ v.name }} <span class="num text-ink-3">{{ v.year }}</span></span>
+                    @if (!last) { <span class="mx-1 text-accent">×</span> }
+                  }
+                </p>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
   </div>
 }
 

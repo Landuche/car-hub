@@ -15,9 +15,8 @@ interface Duel {
 }
 
 /**
- * "Comparativo em destaque" da home: até 3 carros da mesma carroceria,
- * frente a frente em 4 números, com link para o comparativo completo.
- * Escolhe sozinho a partir da página atual do catálogo (sem endpoint próprio).
+ * "Comparativo em destaque" da home: 2 ou 3 carros frente a frente em 4 números,
+ * com link para o comparativo completo. Quem escolhe os carros é o backend (/api/home).
  */
 @Component({
   selector: 'app-featured-compare',
@@ -28,7 +27,7 @@ interface Duel {
       <section class="card overflow-hidden" aria-labelledby="featured-title">
         <div class="flex flex-wrap items-end justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
           <div>
-            <p class="kicker">Em destaque · {{ bodyLabel[p.body] }}</p>
+            <p class="kicker">Em destaque@if (p.body) { · {{ bodyLabel[p.body] }} }</p>
             <h2 id="featured-title" class="display mt-2 text-3xl sm:text-4xl">
               @for (c of p.cars; track c.id; let last = $last) {
                 {{ c.model }}@if (!last) {<span class="mx-2 text-accent">×</span>}
@@ -76,19 +75,17 @@ interface Duel {
   `,
 })
 export class FeaturedCompare {
-  readonly versions = input.required<VersionSummary[]>();
+  /** Os carros já escolhidos pelo backend (/api/home): o par mais comparado ou o mesmo segmento. */
+  readonly cars = input.required<VersionSummary[]>();
 
   protected readonly bodyLabel = BODY_LABEL;
 
-  /** A carroceria com mais carros que têm foto e ficha; até 3 deles, mais novos primeiro. */
   protected readonly pick = computed(() => {
-    const ok = this.versions().filter((v) => v.photoUrl && v.powerCv !== null);
-    const groups = new Map<BodyType, VersionSummary[]>();
-    for (const v of ok) groups.set(v.bodyType, [...(groups.get(v.bodyType) ?? []), v]);
-    const best = [...groups.entries()].filter(([, g]) => g.length >= 2).sort((a, b) => b[1].length - a[1].length)[0];
-    if (!best) return null;
-    const cars = best[1].slice(0, 3);
-    return { body: best[0], cars, duels: duels(cars) };
+    const cars = this.cars();
+    if (cars.length < 2) return null;
+    // Rótulo da carroceria só quando todos são da mesma
+    const body: BodyType | null = cars.every((c) => c.bodyType === cars[0].bodyType) ? cars[0].bodyType : null;
+    return { body, cars, duels: duels(cars) };
   });
 
   protected readonly ids = computed(() => this.pick()?.cars.map((c) => c.id).join(',') ?? '');

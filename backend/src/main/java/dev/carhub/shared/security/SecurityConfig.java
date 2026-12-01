@@ -40,6 +40,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
                                 "/api/auth/refresh", "/api/auth/logout").permitAll()
+                        // contador de visitas: anônimo (o serviço ignora robôs e admins)
+                        .requestMatchers(HttpMethod.POST, "/api/versions/*/view", "/api/compare/view").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/me", "/api/me/**", "/api/auth/password").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/**", "/media/**").permitAll()

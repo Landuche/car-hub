@@ -40,7 +40,10 @@ public class CatalogController {
             @RequestParam(required = false) Integer yearFrom,
             @RequestParam(required = false) Integer yearTo,
             @RequestParam(required = false) Fuel fuel,
-            @PageableDefault(sort = "modelYear", direction = Sort.Direction.DESC) Pageable pageable) {
+            // Padrão = "mais relevantes": visitas do último mês, depois as de sempre, depois o ano.
+            // Sem visitas ainda, isso cai no ano (o comportamento antigo).
+            @PageableDefault(sort = {"monthViews", "totalViews", "modelYear"}, direction = Sort.Direction.DESC)
+            Pageable pageable) {
         return service.search(new VersionSpecs.Filter(q, brand, model, body, yearFrom, yearTo, fuel), pageable);
     }
 

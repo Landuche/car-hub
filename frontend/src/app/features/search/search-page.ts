@@ -15,15 +15,22 @@ import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CatalogApi } from '../../core/api/catalog.api';
-import { BodyType, Fuel, Page, SearchFilter, VersionSummary } from '../../core/api/catalog.models';
+import { BodyType, Fuel, Page, SearchFilter, SearchOrder, VersionSummary } from '../../core/api/catalog.models';
 import { BODY_LABEL, FUEL_LABEL } from '../../shared/labels';
 import { FeaturedCompare } from './featured-compare';
+import { HeroSpotlight } from './hero-spotlight';
 import { SearchMemory } from './search-memory';
 import { VersionCard } from './version-card';
 
 const BODIES = Object.keys(BODY_LABEL) as BodyType[];
 const FUELS = Object.keys(FUEL_LABEL) as Fuel[];
 const PAGE_SIZE = 12;
+const ORDERS: { key: SearchOrder | null; label: string }[] = [
+  { key: null, label: 'Mais relevantes' },
+  { key: 'popular', label: 'Mais vistos de sempre' },
+  { key: 'newest', label: 'Mais novos' },
+  { key: 'oldest', label: 'Mais antigos' },
+];
 
 /**
  * Início / busca. Os filtros moram na URL (?q=&brand=&body=...), então
@@ -31,7 +38,7 @@ const PAGE_SIZE = 12;
  */
 @Component({
   selector: 'app-search-page',
-  imports: [VersionCard, FeaturedCompare, NgTemplateOutlet],
+  imports: [VersionCard, FeaturedCompare, HeroSpotlight, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search-page.html',
 })
@@ -44,6 +51,7 @@ export class SearchPage {
   protected readonly fuels = FUELS;
   protected readonly bodyLabel = BODY_LABEL;
   protected readonly fuelLabel = FUEL_LABEL;
+  protected readonly orders = ORDERS;
 
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
 
@@ -53,6 +61,7 @@ export class SearchPage {
     const int = (k: string) => (p.get(k) && !isNaN(+p.get(k)!) ? +p.get(k)! : null);
     return {
       q: p.get('q') ?? '',
+      order: ORDERS.some((o) => o.key && o.key === p.get('order')) ? (p.get('order') as SearchOrder) : null,
       brand: int('brand'),
       model: int('model'),
       body: (BODIES as string[]).includes(p.get('body') ?? '') ? (p.get('body') as BodyType) : null,
@@ -239,6 +248,12 @@ export class SearchPage {
   protected value(ev: Event): string {
     return (ev.target as HTMLInputElement | HTMLSelectElement).value;
   }
+
+  /** Vitrine, atalhos e destaque: o backend escolhe pelas visitas (/api/home). */
+  protected readonly home = this.api.home();
+  protected readonly quickModels = computed(() => ok(this.home)?.models ?? []);
+  protected readonly spotlight = computed(() => ok(this.home)?.spotlight ?? []);
+  protected readonly featured = computed(() => ok(this.home)?.featured ?? []);
 
   protected readonly skeletons = Array.from({ length: 6 }, (_, i) => i);
 }

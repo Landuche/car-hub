@@ -147,8 +147,12 @@ export interface Comparison {
   directions: Record<string, Direction>;
 }
 
+/** Ordem da busca; ausente = mais relevantes (visitas do mês, depois de sempre, depois ano). */
+export type SearchOrder = 'popular' | 'newest' | 'oldest';
+
 export interface SearchFilter {
   q?: string;
+  order?: SearchOrder | null;
   brand?: number | null;
   model?: number | null;
   body?: BodyType | null;
@@ -196,4 +200,19 @@ export interface StandingMetric {
   values: number[];
   /** Quantos carros do escopo ficam atrás deste. */
   beaten: number;
+}
+
+/** GET /api/home: tudo escolhido pelas visitas (sem visitas, pelos mais novos). */
+export interface HomeData {
+  /** Até 20 versões relevantes com foto e ficha (a vitrine sorteia uma). */
+  spotlight: VersionSummary[];
+  models: { id: number; name: string; brand: string }[];
+  /** Comparativo em destaque (2 ou 3 versões; vazio se não houver o que comparar). */
+  featured: VersionSummary[];
+}
+
+/** GET /api/compare/related: um comparativo sugerido (a versão já aberta vem primeiro). */
+export interface RelatedCompare {
+  versions: VersionSummary[];
+  score: number;
 }
