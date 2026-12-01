@@ -3,7 +3,7 @@
 Para cadastrar muitas versões de uma vez. A importação aceita **JSON** ou **CSV** (planilha exportada como CSV, inclusive do Excel/Google Sheets).
 
 - **Na tela:** `/admin` → aba **Importar** → solte o arquivo → **Validar** → **Importar**.
-- **Por API:** `POST /api/admin/import?dryRun=true` (só valida) e depois sem o `dryRun`. Header `X-Admin-Token`, corpo JSON.
+- **Por API:** `POST /api/admin/import?dryRun=true` (só valida) e depois sem o `dryRun`. Header `Authorization: Bearer <token>` de uma conta admin (o mesmo do login), corpo JSON.
 
 Arquivos de apoio nesta pasta:
 

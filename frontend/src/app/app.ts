@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { filter, map, tap } from 'rxjs';
 import { CompareStore } from './core/compare.store';
 import { ThemeService } from './core/theme.service';
 import { CompareTray } from './features/compare/compare-tray';
@@ -67,7 +67,7 @@ import { UserMenu } from './shared/ui/user-menu';
       <router-outlet />
     </main>
 
-    @if (compare.count() && !hideTray()) {
+    @if (compare.count() && !hideTray() && !compare.trayClosed()) {
       <app-compare-tray />
     }
 
@@ -89,6 +89,8 @@ export class App {
   protected readonly hideTray = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
+      // Entrar no comparativo reabre a bandeja que tinha sido fechada no X.
+      tap((e) => /^\/comparar/.test(e.urlAfterRedirects) && this.compare.openTray()),
       map((e) => /^\/(comparar|admin)/.test(e.urlAfterRedirects)),
     ),
     { initialValue: false },

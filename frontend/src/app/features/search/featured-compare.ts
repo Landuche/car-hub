@@ -5,13 +5,15 @@ import { money, smartNum } from '../../shared/format';
 import { BODY_LABEL } from '../../shared/labels';
 import { CarArt } from '../../shared/ui/car-art';
 
+type Mark = 'BEST' | 'MID' | 'WORST';
+
 interface Duel {
   label: string;
   unit: string;
   values: (number | null)[];
   text: (string | null)[];
-  /** Índice do melhor (null = empate ou faltando dado). */
-  winner: number | null;
+  /** Cor de cada carro, na mesma regra do comparativo (null = sem cor). */
+  marks: (Mark | null)[];
 }
 
 /**
@@ -60,10 +62,16 @@ interface Duel {
               @for (t of d.text; track $index; let i = $index) {
                 <div class="px-3 py-2.5 sm:px-4">
                   @if (i === 0) { <dt class="kicker mb-0.5">{{ d.label }}</dt> } @else { <div class="mb-0.5 h-[15px]" aria-hidden="true"></div> }
-                  <dd class="num text-sm" [class.font-semibold]="d.winner === i" [class.text-best]="d.winner === i"
+                  @let m = d.marks[i];
+                  <dd class="num flex items-center gap-1.5 text-sm" [class.font-semibold]="m === 'BEST'"
+                      [class.text-best]="m === 'BEST'" [class.text-mid]="m === 'MID'" [class.text-worst]="m === 'WORST'"
                       [class.text-ink-3]="t === null">
-                    {{ t ?? '—' }}@if (t !== null && d.unit) {<span class="ml-1 text-xs font-normal text-ink-3">{{ d.unit }}</span>}
-                    @if (d.winner === i) { <span class="sr-only">(melhor)</span> }
+                    @if (m) {
+                      <span class="size-1.5 shrink-0 rounded-full" [class.bg-best]="m === 'BEST'" [class.bg-mid]="m === 'MID'"
+                            [class.bg-worst]="m === 'WORST'" aria-hidden="true"></span>
+                    }
+                    <span>{{ t ?? '—' }}@if (t !== null && d.unit) {<span class="ml-1 text-xs font-normal text-ink-3">{{ d.unit }}</span>}</span>
+                    @if (m) { <span class="sr-only">({{ markLabel[m] }})</span> }
                   </dd>
                 </div>
               }
@@ -79,6 +87,7 @@ export class FeaturedCompare {
   readonly cars = input.required<VersionSummary[]>();
 
   protected readonly bodyLabel = BODY_LABEL;
+  protected readonly markLabel: Record<Mark, string> = { BEST: 'melhor', MID: 'intermediário', WORST: 'pior' };
 
   protected readonly pick = computed(() => {
     const cars = this.cars();
@@ -94,11 +103,7 @@ export class FeaturedCompare {
 function duels(cars: VersionSummary[]): Duel[] {
   const make = (label: string, unit: string, values: (number | null)[], lowerIsBetter: boolean,
                 fmt: (n: number) => string = smartNum): Duel => {
-    const present = values.filter((x): x is number => x !== null);
-    const target = lowerIsBetter ? Math.min(...present) : Math.max(...present);
-    const hits = values.filter((x) => x === target).length;
-    const winner = present.length >= 2 && hits === 1 ? values.indexOf(target) : null;
-    return { label, unit, values, winner, text: values.map((x) => (x === null ? null : fmt(x))) };
+    return { label, unit, values, marks: marks(values, lowerIsBetter), text: values.map((x) => (x === null ? null : fmt(x))) };
   };
   return [
     make('Potência', 'cv', cars.map((c) => c.powerCv), false),
@@ -106,4 +111,16 @@ function duels(cars: VersionSummary[]): Duel[] {
     make('Consumo urbano', 'km/l', cars.map((c) => c.cityKmL), false),
     make('Preço FIPE', '', cars.map((c) => c.fipePriceCents), true, money),
   ];
+}
+
+/**
+ * Mesma regra do comparativo (Marker no backend), por colocação: 2 valores
+ * diferentes = verde e vermelho; 3 = verde, amarelo e vermelho. Empate divide a cor;
+ * sem o dado, sem cor; todos iguais, ninguém ganha cor.
+ */
+export function marks(values: (number | null)[], lowerIsBetter: boolean): (Mark | null)[] {
+  const places = [...new Set(values.filter((x): x is number => x !== null))].sort((a, b) => (lowerIsBetter ? a - b : b - a));
+  if (places.length < 2) return values.map(() => null);
+  const byPlace: (Mark | null)[] = places.length === 2 ? ['BEST', 'WORST'] : ['BEST', 'MID', 'WORST', null];
+  return values.map((x) => (x === null ? null : (byPlace[places.indexOf(x)] ?? null)));
 }

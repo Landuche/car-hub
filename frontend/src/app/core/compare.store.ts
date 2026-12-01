@@ -3,6 +3,7 @@ import { VersionDetail } from './api/catalog.models';
 
 export const MAX_COMPARE = 4;
 const KEY = 'carhub.compare';
+const DISMISSED_KEY = 'carhub.compare.trayClosed';
 
 /** Item escolhido para comparar, com o mínimo para mostrar na bandeja. */
 export interface CompareItem {
@@ -26,8 +27,21 @@ export class CompareStore {
   readonly count = computed(() => this._items().length);
   readonly full = computed(() => this._items().length >= MAX_COMPARE);
 
+  /** Bandeja fechada no X. Volta a abrir ao adicionar um carro ou ao entrar no comparativo. */
+  private readonly _trayClosed = signal(readFlag());
+  readonly trayClosed = this._trayClosed.asReadonly();
+
   constructor() {
     effect(() => save(this._items()));
+    effect(() => writeFlag(this._trayClosed()));
+  }
+
+  closeTray(): void {
+    this._trayClosed.set(true);
+  }
+
+  openTray(): void {
+    this._trayClosed.set(false);
   }
 
   has(id: number): boolean {
@@ -37,6 +51,7 @@ export class CompareStore {
   add(item: CompareItem): void {
     if (this.has(item.id) || this.full()) return;
     this._items.update((list) => [...list, item]);
+    this._trayClosed.set(false);
   }
 
   remove(id: number): void {
@@ -70,6 +85,23 @@ function load(): CompareItem[] {
       : [];
   } catch {
     return [];
+  }
+}
+
+function readFlag(): boolean {
+  try {
+    return localStorage.getItem(DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeFlag(closed: boolean): void {
+  try {
+    if (closed) localStorage.setItem(DISMISSED_KEY, '1');
+    else localStorage.removeItem(DISMISSED_KEY);
+  } catch {
+    /* sem storage: vale só nesta aba */
   }
 }
 

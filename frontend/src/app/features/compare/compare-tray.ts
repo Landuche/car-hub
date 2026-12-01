@@ -34,6 +34,13 @@ import { CompareStore, MAX_COMPARE } from '../../core/compare.store';
       <a routerLink="/comparar" [queryParams]="{ v: store.ids().join(',') }" class="btn-primary h-9 shrink-0 px-4 text-sm">
         Comparar <span class="num opacity-70">{{ store.count() }}/{{ max }}</span>
       </a>
+      <!-- Fecha só a bandeja (a seleção continua); volta ao adicionar um carro ou abrir o comparativo -->
+      <button type="button" class="grid size-8 shrink-0 place-items-center rounded-full text-ink-3 transition hover:bg-surface-2 hover:text-ink"
+              (click)="store.closeTray()" aria-label="Fechar a barra do comparativo" title="Fechar">
+        <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
     </div>
   `,
 })
