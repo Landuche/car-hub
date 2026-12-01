@@ -45,6 +45,7 @@ interface Duel {
           @for (c of p.cars; track c.id) {
             <a [routerLink]="['/versoes', c.id]" class="group bg-surface">
               <app-car-art class="aspect-[16/10] transition duration-500 group-hover:brightness-105" [photoUrl]="c.photoUrl"
+                           [thumbUrl]="c.thumbUrl" sizes="(min-width: 640px) min(33vw, 23rem), 50vw"
                            [label]="c.brand + ' ' + c.model + ' ' + c.name" [bodyType]="c.bodyType" />
               <div class="px-3 py-2.5 sm:px-4">
                 <p class="truncate text-[11px] font-medium tracking-wider text-ink-3 uppercase">{{ c.brand }} · {{ c.year }}</p>

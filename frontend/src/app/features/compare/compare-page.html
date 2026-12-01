@@ -118,7 +118,8 @@
                 @let shot = photoFor(v);
                 <div class="relative">
                   <app-car-art class="card aspect-[16/10] rounded-xl transition group-hover:border-ink/20"
-                               [photoUrl]="shot?.url ?? null" [label]="v.brand.name + ' ' + v.model.name + ' ' + v.name"
+                               [photoUrl]="shot?.url ?? null" [thumbUrl]="shot?.thumb ?? null" [sizes]="photoSizes()"
+                               [label]="v.brand.name + ' ' + v.model.name + ' ' + v.name"
                                [bodyType]="v.model.bodyType" />
                   @if (!shot && angle() !== 'FRONT_34') {
                     <span class="absolute inset-x-2 bottom-2 rounded-md bg-black/55 px-2 py-1 text-center text-[10px] text-white backdrop-blur">
@@ -168,7 +169,10 @@
                        [class]="narrow()
                          ? 'col-span-full px-2 pt-2.5 pb-0.5'
                          : 'sticky left-0 z-10 border-r border-line/70 bg-surface px-3 py-2.5 sm:px-4'">
-                    <span class="leading-tight text-ink-2" [class]="narrow() ? 'text-xs font-medium' : 'text-[13px] sm:text-sm'">{{ r.row.label }}</span>
+                    <span class="leading-tight" [class.pl-3]="r.row.sub"
+                          [class]="(r.row.sub ? 'text-ink-3 ' : 'text-ink-2 ') + (narrow() ? 'text-xs font-medium' : 'text-[13px] sm:text-sm')">
+                      @if (r.row.sub) { <span aria-hidden="true">↳ </span> }{{ r.row.label }}
+                    </span>
                     @if (r.row.hint) {
                       <span class="mt-0.5 hidden text-[11px] leading-tight text-ink-3 sm:block">{{ r.row.hint }}</span>
                     }

@@ -87,14 +87,21 @@ export class ComparePage implements OnInit {
   });
 
   /** Foto do ângulo: oficial; sem oficial, a mais recente de um dono (com crédito); na frente 3/4, a capa. */
-  protected photoFor(v: VersionDetail): { url: string; owner?: string } | null {
+  protected photoFor(v: VersionDetail): { url: string; thumb?: string; owner?: string } | null {
     const a = this.angle();
     const official = v.photos.find((p) => p.angle === a);
-    if (official) return { url: official.thumbUrl };
+    if (official) return { url: official.url, thumb: official.thumbUrl };
     const owner = v.ownerPhotos.find((p) => p.angle === a);
-    if (owner) return { url: owner.thumbUrl, owner: owner.ownerName };
+    if (owner) return { url: owner.url, thumb: owner.thumbUrl, owner: owner.ownerName };
     return a === 'FRONT_34' && v.photoUrl ? { url: v.photoUrl } : null;
   }
+
+  /** Largura de cada foto na tela, para o navegador escolher entre miniatura e foto cheia. */
+  protected readonly photoSizes = computed(() => {
+    const n = Math.max(1, this.versions().length);
+    // página tem no máximo 72rem, menos ~13rem da coluna de rótulos
+    return `(min-width: 768px) min(36rem, ${Math.round(59 / n)}rem), ${Math.round(100 / n)}vw`;
+  });
 
   /** Histórico FIPE de quem tem código; o gráfico só aparece com 2+ meses em alguma versão. */
   private readonly histories = this.api.fipeHistories(() =>

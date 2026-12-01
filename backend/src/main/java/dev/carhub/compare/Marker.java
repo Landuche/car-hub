@@ -3,16 +3,18 @@ package dev.carhub.compare;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Regra de cores do comparativo: melhor / intermediário / pior.
+ * Regra de cores do comparativo, por colocação (valores iguais dividem a mesma):
  * <ul>
- *   <li>vale o número literal; empate divide a mesma marca;</li>
- *   <li>carro sem o dado não recebe cor (e não conta na disputa);</li>
- *   <li>se sobra menos de dois valores diferentes, ninguém recebe cor;</li>
- *   <li>atributo NEUTRAL (ex.: comprimento) nunca é colorido.</li>
+ *   <li>2 valores diferentes: melhor (verde) e pior (vermelho);</li>
+ *   <li>3: 1º verde, 2º amarelo, 3º vermelho;</li>
+ *   <li>4 (comparativo cheio): 1º verde, 2º amarelo, 3º vermelho e o último sem cor;</li>
+ *   <li>vale o número literal; carro sem o dado não recebe cor (e não conta);</li>
+ *   <li>menos de dois valores diferentes, ou atributo NEUTRAL (ex.: cilindrada): ninguém recebe cor.</li>
  * </ul>
  */
 public final class Marker {
@@ -34,22 +36,32 @@ public final class Marker {
         if (present.stream().map(BigDecimal::stripTrailingZeros).distinct().count() < 2) {
             return none;
         }
-        BigDecimal max = present.stream().max(BigDecimal::compareTo).orElseThrow();
-        BigDecimal min = present.stream().min(BigDecimal::compareTo).orElseThrow();
-        BigDecimal best = direction == Direction.HIGHER_IS_BETTER ? max : min;
-        BigDecimal worst = direction == Direction.HIGHER_IS_BETTER ? min : max;
+        Comparator<BigDecimal> better = direction == Direction.HIGHER_IS_BETTER
+                ? Comparator.reverseOrder() : Comparator.naturalOrder();
+        // colocações distintas, da melhor para a pior (compareTo ignora escala: 7.0 == 7)
+        List<BigDecimal> places = new ArrayList<>();
+        present.stream().sorted(better).forEach(v -> {
+            if (places.isEmpty() || places.getLast().compareTo(v) != 0) {
+                places.add(v);
+            }
+        });
+        Mark[] byPlace = switch (places.size()) {
+            case 2 -> new Mark[]{Mark.BEST, Mark.WORST};
+            case 3 -> new Mark[]{Mark.BEST, Mark.MID, Mark.WORST};
+            default -> new Mark[]{Mark.BEST, Mark.MID, Mark.WORST, null};
+        };
 
         List<Mark> marks = new ArrayList<>(values.size());
         for (BigDecimal v : values) {
             if (v == null) {
                 marks.add(null);
-            } else if (v.compareTo(best) == 0) {
-                marks.add(Mark.BEST);
-            } else if (v.compareTo(worst) == 0) {
-                marks.add(Mark.WORST);
-            } else {
-                marks.add(Mark.MID);
+                continue;
             }
+            int place = 0;
+            while (places.get(place).compareTo(v) != 0) {
+                place++;
+            }
+            marks.add(place < byPlace.length ? byPlace[place] : null);
         }
         return marks;
     }

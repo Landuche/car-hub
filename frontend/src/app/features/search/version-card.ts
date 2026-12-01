@@ -13,7 +13,8 @@ import { money, num, smartNum } from '../../shared/format';
     @let v = version();
     <a [routerLink]="['/versoes', v.id]"
        class="card group flex h-full flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover:border-ink/15 hover:shadow-lg">
-      <app-car-art class="aspect-[16/10]" [style.view-transition-name]="'car-' + v.id" [photoUrl]="v.photoUrl" [label]="v.brand + ' ' + v.model + ' ' + v.name"
+      <app-car-art class="aspect-[16/10]" [style.view-transition-name]="'car-' + v.id" [photoUrl]="v.photoUrl" [thumbUrl]="v.thumbUrl"
+                   sizes="(min-width: 1024px) 23rem, (min-width: 640px) 50vw, 100vw" [label]="v.brand + ' ' + v.model + ' ' + v.name"
                    [bodyType]="v.bodyType" />
       <div class="flex flex-1 flex-col gap-3 p-4">
         <div>

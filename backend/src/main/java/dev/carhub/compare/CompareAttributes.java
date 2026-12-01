@@ -44,12 +44,19 @@ final class CompareAttributes {
             new Attribute("performance.accel0To100S", LOWER_IS_BETTER, s -> s.sheet().performance().accel0To100S()),
 
             new Attribute("engine.displacementCc", NEUTRAL, s -> dec(s.sheet().engine().displacementCc())),
-            // flex: entra o maior número (normalmente o do etanol), como no consumo
-            new Attribute("engine.power", HIGHER_IS_BETTER, s -> s.sheet().engine().bestPowerCv()),
-            new Attribute("engine.torque", HIGHER_IS_BETTER, s -> s.sheet().engine().bestTorqueKgfm()),
+            // flex: gasolina numa linha, etanol na linha de baixo (cada uma disputa só com o mesmo combustível)
+            new Attribute("engine.power", HIGHER_IS_BETTER, s -> s.sheet().engine().powerCv()),
+            new Attribute("engine.powerEthanol", HIGHER_IS_BETTER, s -> s.sheet().engine().powerCvEthanol()),
+            new Attribute("engine.torque", HIGHER_IS_BETTER, s -> s.sheet().engine().torqueKgfm()),
+            new Attribute("engine.torqueEthanol", HIGHER_IS_BETTER, s -> s.sheet().engine().torqueKgfmEthanol()),
 
-            new Attribute("dimensions.lengthMm", NEUTRAL, s -> dec(s.sheet().dimensions().lengthMm())),
-            new Attribute("dimensions.wheelbaseMm", NEUTRAL, s -> dec(s.sheet().dimensions().wheelbaseMm())),
+            // medidas: maior é "melhor" (mais espaço); a cor aqui mostra o maior e o menor
+            new Attribute("dimensions.lengthMm", HIGHER_IS_BETTER, s -> dec(s.sheet().dimensions().lengthMm())),
+            new Attribute("dimensions.widthMm", HIGHER_IS_BETTER, s -> dec(s.sheet().dimensions().widthMm())),
+            new Attribute("dimensions.heightMm", HIGHER_IS_BETTER, s -> dec(s.sheet().dimensions().heightMm())),
+            new Attribute("dimensions.wheelbaseMm", HIGHER_IS_BETTER, s -> dec(s.sheet().dimensions().wheelbaseMm())),
+            new Attribute("dimensions.frontTrackMm", HIGHER_IS_BETTER, s -> dec(s.sheet().dimensions().frontTrackMm())),
+            new Attribute("dimensions.rearTrackMm", HIGHER_IS_BETTER, s -> dec(s.sheet().dimensions().rearTrackMm())),
             new Attribute("dimensions.weightKg", LOWER_IS_BETTER, s -> dec(s.sheet().dimensions().weightKg())),
             new Attribute("dimensions.trunkL", HIGHER_IS_BETTER, s -> dec(s.sheet().dimensions().trunkL())),
             new Attribute("dimensions.fuelTankL", HIGHER_IS_BETTER, s -> dec(s.sheet().dimensions().fuelTankL())),

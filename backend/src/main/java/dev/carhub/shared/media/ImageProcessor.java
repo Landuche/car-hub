@@ -69,6 +69,14 @@ public class ImageProcessor {
                 new Processed(writeJpeg(thumb), tw, th));
     }
 
+    /** Só a miniatura, de uma foto que já passou por aqui (para gerar as que faltam). */
+    public Processed toThumb(byte[] input) {
+        BufferedImage src = read(input);
+        int tw = Math.min(src.getWidth(), THUMB_WIDTH);
+        int th = Math.max(1, Math.round(src.getHeight() * (tw / (float) src.getWidth())));
+        return new Processed(writeJpeg(draw(src, tw, th)), tw, th);
+    }
+
     /** Avatar: recorte quadrado no centro, {@link #AVATAR_SIZE} px, JPEG sem metadados. */
     public Processed toAvatar(byte[] input) {
         if (!isJpeg(input) && !isPng(input)) {
@@ -120,8 +128,19 @@ public class ImageProcessor {
         return draw(src, w, h);
     }
 
-    /** Desenha em RGB do tamanho pedido, achatando transparência sobre branco. */
+    /**
+     * Desenha em RGB do tamanho pedido, achatando transparência sobre branco.
+     * Reduções grandes vão pela metade em passos: o bicúbico do Java2D olha só
+     * 4×4 pixels vizinhos, e reduzir 4000 → 640 de uma vez sai serrilhado.
+     */
     private static BufferedImage draw(BufferedImage src, int w, int h) {
+        while (src.getWidth() >= w * 2 && src.getHeight() >= h * 2) {
+            src = drawOnce(src, src.getWidth() / 2, src.getHeight() / 2);
+        }
+        return drawOnce(src, w, h);
+    }
+
+    private static BufferedImage drawOnce(BufferedImage src, int w, int h) {
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = out.createGraphics();
         try {

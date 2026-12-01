@@ -13,7 +13,11 @@ export interface SheetField {
   unit?: string;
   /** Subdivisão dentro da seção ("Segurança"); a ficha mostra um título quando muda. */
   group?: string;
+  /** Linha filha da anterior (flex: "com etanol" logo abaixo da potência). */
+  sub?: boolean;
   value: (s: TechnicalSheet) => string | null;
+  /** Complemento curto do rótulo, quando faz sentido ("gasolina" em carro flex). */
+  note?: (s: TechnicalSheet) => string | null;
 }
 
 export interface SheetSection {
@@ -99,23 +103,30 @@ export const SHEET_SCHEMA: SheetSection[] = [
       { key: 'camDrive', label: 'Acionamento', value: e('engine', 'camDrive') },
       { key: 'aspiration', label: 'Aspiração', value: e('engine', 'aspiration') },
       { key: 'fuelSystem', label: 'Alimentação', value: t('engine', 'fuelSystem') },
+      // Flex: a linha principal é a da gasolina e o etanol vem numa linha filha logo abaixo.
       {
         key: 'power',
         label: 'Potência máxima',
-        value: (s) =>
-          perFuel(
-            atRpm(raw(s, 'engine', 'powerCv'), 'cv', raw(s, 'engine', 'powerRpm')),
-            atRpm(raw(s, 'engine', 'powerCvEthanol'), 'cv', raw(s, 'engine', 'powerRpmEthanol')),
-          ),
+        value: (s) => atRpm(raw(s, 'engine', 'powerCv'), 'cv', raw(s, 'engine', 'powerRpm')),
+        note: (s) => (hasEthanol(s) ? 'gasolina' : null),
+      },
+      {
+        key: 'powerEthanol',
+        label: 'com etanol',
+        sub: true,
+        value: (s) => atRpm(raw(s, 'engine', 'powerCvEthanol'), 'cv', raw(s, 'engine', 'powerRpmEthanol')),
       },
       {
         key: 'torque',
         label: 'Torque máximo',
-        value: (s) =>
-          perFuel(
-            atRpm(raw(s, 'engine', 'torqueKgfm'), 'kgfm', raw(s, 'engine', 'torqueRpm')),
-            atRpm(raw(s, 'engine', 'torqueKgfmEthanol'), 'kgfm', raw(s, 'engine', 'torqueRpmEthanol')),
-          ),
+        value: (s) => atRpm(raw(s, 'engine', 'torqueKgfm'), 'kgfm', raw(s, 'engine', 'torqueRpm')),
+        note: (s) => (hasEthanol(s) ? 'gasolina' : null),
+      },
+      {
+        key: 'torqueEthanol',
+        label: 'com etanol',
+        sub: true,
+        value: (s) => atRpm(raw(s, 'engine', 'torqueKgfmEthanol'), 'kgfm', raw(s, 'engine', 'torqueRpmEthanol')),
       },
       { key: 'maxRpm', label: 'Rotação máxima', unit: 'rpm', value: n('engine', 'maxRpm') },
     ],
@@ -213,10 +224,9 @@ export const SHEET_SCHEMA: SheetSection[] = [
 
 /** "140 cv a 6.300 rpm". */
 /** Flex: "116 cv a 5.500 rpm (gasolina) · 128 cv a 5.500 rpm (etanol)"; senão, o valor único. */
-function perFuel(gasoline: string | null, ethanol: string | null): string | null {
-  if (!ethanol) return gasoline;
-  if (!gasoline) return `${ethanol} (etanol)`;
-  return `${gasoline} (gasolina) · ${ethanol} (etanol)`;
+/** Tem algum número no etanol (potência ou torque)? */
+function hasEthanol(s: TechnicalSheet): boolean {
+  return typeof raw(s, 'engine', 'powerCvEthanol') === 'number' || typeof raw(s, 'engine', 'torqueKgfmEthanol') === 'number';
 }
 
 function atRpm(value: unknown, unit: string, rpm: unknown): string | null {
@@ -225,9 +235,15 @@ function atRpm(value: unknown, unit: string, rpm: unknown): string | null {
   return typeof rpm === 'number' ? `${base} a ${smartNum(rpm)} rpm` : base;
 }
 
+export interface SheetRow {
+  field: SheetField;
+  value: string;
+  note?: string | null;
+}
+
 export interface FilledSection {
   section: SheetSection;
-  rows: { field: SheetField; value: string }[];
+  rows: SheetRow[];
   /** Total de campos possíveis (em seções dinâmicas, o que existe). */
   total: number;
 }
@@ -240,8 +256,8 @@ export function fillSheet(sheet: TechnicalSheet): FilledSection[] {
       return { section, rows, total: rows.length };
     }
     const rows = section.fields
-      .map((field) => ({ field, value: field.value(sheet) }))
-      .filter((r): r is { field: SheetField; value: string } => r.value !== null);
+      .map((field) => ({ field, value: field.value(sheet), note: field.note?.(sheet) ?? null }))
+      .filter((r): r is SheetRow & { note: string | null } => r.value !== null);
     return { section, rows, total: section.fields.length };
   });
 }

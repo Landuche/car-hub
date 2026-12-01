@@ -110,11 +110,28 @@ public class VersionPhotos {
         return db.sql("UPDATE garage_photo SET hidden = :h WHERE id = :p").param("h", hidden).param("p", photoId).update() > 0;
     }
 
-    /** Capa (car_version.main_photo) = frente 3/4 ou, sem ela, a primeira foto na ordem dos ângulos. */
-    private void syncCover(long versionId) {
-        db.sql("UPDATE car_version SET main_photo = (SELECT image_key FROM version_photo WHERE version_id = :v ORDER BY "
-                        + ANGLE_ORDER.formatted("angle") + ", position, id LIMIT 1), updated_at = now() WHERE id = :v")
+    /**
+     * Capa (car_version.main_photo e main_thumb) = frente 3/4 ou, sem ela, a primeira
+     * foto na ordem dos ângulos.
+     */
+    public void syncCover(long versionId) {
+        String first = "FROM version_photo WHERE version_id = :v ORDER BY " + ANGLE_ORDER.formatted("angle") + ", position, id LIMIT 1";
+        db.sql("UPDATE car_version SET main_photo = (SELECT image_key " + first + "), main_thumb = (SELECT thumb_key "
+                        + first + "), updated_at = now() WHERE id = :v")
                 .param("v", versionId).update();
+    }
+
+    /** Fotos oficiais sem miniatura (de antes da galeria): id, versão e chave da imagem. */
+    public List<Keyed> withoutThumb() {
+        return db.sql("SELECT id, version_id, image_key FROM version_photo WHERE thumb_key IS NULL ORDER BY id")
+                .query((rs, n) -> new Keyed(rs.getLong("id"), rs.getLong("version_id"), rs.getString("image_key"))).list();
+    }
+
+    public record Keyed(long id, long versionId, String image) {
+    }
+
+    public void setThumb(long photoId, String thumb) {
+        db.sql("UPDATE version_photo SET thumb_key = :t WHERE id = :p").param("t", thumb).param("p", photoId).update();
     }
 
     private static String thumbOr(String thumb, String image) {

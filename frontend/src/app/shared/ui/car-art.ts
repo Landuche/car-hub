@@ -11,7 +11,8 @@ import { BodyType } from '../../core/api/catalog.models';
   host: { class: 'relative block overflow-hidden bg-surface-2' },
   template: `
     @if (photoUrl()) {
-      <img [src]="photoUrl()" [alt]="label()" class="h-full w-full object-cover" loading="lazy" />
+      <img [src]="photoUrl()" [attr.srcset]="srcset()" [attr.sizes]="srcset() ? sizes() : null"
+           [alt]="label()" class="h-full w-full object-cover" loading="lazy" />
     } @else {
       <div class="absolute inset-0" [style.background]="gradient()"></div>
       <div class="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/10 to-transparent dark:from-black/30"></div>
@@ -30,6 +31,19 @@ import { BodyType } from '../../core/api/catalog.models';
 })
 export class CarArt {
   readonly photoUrl = input<string | null>(null);
+  /**
+   * Miniatura (640 px). Com ela, o navegador escolhe pelo tamanho na tela: reduzir
+   * a foto de 1600 px para um card de 300 px no navegador deixa a imagem serrilhada.
+   */
+  readonly thumbUrl = input<string | null>(null);
+  /** Largura do card na tela (atributo sizes do img). */
+  readonly sizes = input('100vw');
+
+  protected readonly srcset = computed(() => {
+    const full = this.photoUrl();
+    const thumb = this.thumbUrl();
+    return full && thumb && thumb !== full ? `${thumb} 640w, ${full} 1600w` : null;
+  });
   readonly label = input('');
   readonly bodyType = input<BodyType>('SEDAN');
 

@@ -59,6 +59,10 @@ public class Version {
     @Column(name = "main_photo")
     private String mainPhoto;
 
+    /** Miniatura da capa (mantida por SQL junto com main_photo, em VersionPhotos). */
+    @Column(name = "main_thumb")
+    private String mainThumb;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private VersionStatus status = VersionStatus.ACTIVE;
@@ -140,6 +144,10 @@ public class Version {
 
     public String getMainPhoto() {
         return mainPhoto;
+    }
+
+    public String getMainThumb() {
+        return mainThumb;
     }
 
     public VersionStatus getStatus() {

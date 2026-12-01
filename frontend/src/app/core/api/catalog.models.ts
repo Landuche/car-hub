@@ -37,6 +37,8 @@ export interface VersionSummary {
   bodyType: BodyType;
   fuel: Fuel;
   photoUrl: string | null;
+  /** Miniatura (640 px) da capa, para cards; sem miniatura, a própria foto. */
+  thumbUrl: string | null;
   fipePriceCents: number | null;
   ratingAverage: number | null;
   ratingCount: number;

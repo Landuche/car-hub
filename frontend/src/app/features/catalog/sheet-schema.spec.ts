@@ -27,6 +27,25 @@ describe('fillSheet', () => {
     expect(row(s, 'torque')).toBe('17,7 kgfm');
   });
 
+  it('puts flex ethanol figures on a child row and tags the main row as gasoline', () => {
+    const s = empty();
+    s.engine = { powerCv: 116, powerCvEthanol: 120, torqueKgfm: 16.8, torqueKgfmEthanol: 17.6 };
+    const rows = fillSheet(s).find((x) => x.section.id === 'engine')!.rows;
+    expect(rows.map((r) => [r.field.label, r.value, r.note ?? null, !!r.field.sub])).toEqual([
+      ['Potência máxima', '116 cv', 'gasolina', false],
+      ['com etanol', '120 cv', null, true],
+      ['Torque máximo', '16,8 kgfm', 'gasolina', false],
+      ['com etanol', '17,6 kgfm', null, true],
+    ]);
+  });
+
+  it('leaves non-flex engines with a single untagged row', () => {
+    const s = empty();
+    s.engine = { powerCv: 140 };
+    const rows = fillSheet(s).find((x) => x.section.id === 'engine')!.rows;
+    expect(rows.map((r) => [r.field.key, r.note ?? null])).toEqual([['power', null]]);
+  });
+
   it('lists one consumption row per energy, with its own unit', () => {
     const s = empty();
     s.consumption = [

@@ -16,6 +16,8 @@ export interface CompareRow {
   key: string;
   label: string;
   hint?: string;
+  /** Linha filha da anterior (flex: "com etanol"), com rótulo recuado. */
+  sub?: boolean;
   value: (v: VersionDetail) => Cell | null;
 }
 
@@ -109,9 +111,10 @@ export const COMPARE_SCHEMA: CompareSection[] = [
     rows: s.fields.map<CompareRow>((f) => ({
       key: `${s.id}.${f.key}`,
       label: f.label,
+      sub: f.sub,
       value: (v) => {
         const text = f.value(v.sheet);
-        return text === null ? null : { text, unit: f.unit };
+        return text === null ? null : { text, unit: f.unit, note: f.note?.(v.sheet) ?? undefined };
       },
     })),
   })),
@@ -184,9 +187,13 @@ export function numericOf(key: string, v: VersionDetail): number | null {
     case 'engine.displacementCc':
       return n(s.engine['displacementCc']);
     case 'engine.power':
-      return best(n(s.engine['powerCv']), n(s.engine['powerCvEthanol']));
+      return n(s.engine['powerCv']);
+    case 'engine.powerEthanol':
+      return n(s.engine['powerCvEthanol']);
     case 'engine.torque':
-      return best(n(s.engine['torqueKgfm']), n(s.engine['torqueKgfmEthanol']));
+      return n(s.engine['torqueKgfm']);
+    case 'engine.torqueEthanol':
+      return n(s.engine['torqueKgfmEthanol']);
     case 'consumption.city':
       return v.metrics.bestCity?.value ?? null;
     case 'consumption.highway':
@@ -203,11 +210,6 @@ export function numericOf(key: string, v: VersionDetail): number | null {
   if (key.startsWith('dimensions.')) return n(s.dimensions[key.slice('dimensions.'.length)]);
   if (key.startsWith('metrics.')) return n(v.metrics[key.slice('metrics.'.length) as keyof DerivedMetrics]);
   return null;
-}
-
-/** Flex: o maior entre gasolina e etanol (como no backend). */
-function best(a: number | null, b: number | null): number | null {
-  return a === null ? b : b === null ? a : Math.max(a, b);
 }
 
 /** Barras proporcionais ao maior valor; precisa de pelo menos 2 números e todos na mesma unidade. */

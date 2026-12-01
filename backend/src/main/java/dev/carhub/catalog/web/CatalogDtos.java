@@ -55,6 +55,8 @@ public final class CatalogDtos {
             BodyType bodyType,
             Fuel fuel,
             String photoUrl,
+            /** Miniatura (640 px) da capa, para cards; sem miniatura, a própria foto. */
+            String thumbUrl,
             Long fipePriceCents,
             Double ratingAverage,
             int ratingCount,
@@ -68,7 +70,8 @@ public final class CatalogDtos {
             var k = specs == null ? KeySpecsQuery.KeySpecs.EMPTY : specs;
             return new VersionSummary(v.getId(), m.getBrand().getName(), m.getName(), v.getName(),
                     v.getModelYear(), v.getGeneration(), m.getBodyType(), v.getFuel(),
-                    Media.url(v.getMainPhoto()), fipe == null ? null : fipe.priceCents(),
+                    Media.url(v.getMainPhoto()),
+                    Media.url(v.getMainThumb() != null ? v.getMainThumb() : v.getMainPhoto()), fipe == null ? null : fipe.priceCents(),
                     rating == null ? null : rating.average().doubleValue(), rating == null ? 0 : rating.count(),
                     k.powerCv(), k.accel0To100S(), k.cityKmL());
         }

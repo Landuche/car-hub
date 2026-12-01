@@ -44,6 +44,21 @@ class MarkerTest {
     }
 
     @Test
+    void fourPlacesLeaveTheLastOneWithoutColor() {
+        assertThat(Marker.mark(v("140", "193", "170", "120"), Direction.HIGHER_IS_BETTER))
+                .containsExactly(WORST, BEST, MID, null);
+        assertThat(Marker.mark(v("9.8", "7.6", "11.2", "8.0"), Direction.LOWER_IS_BETTER))
+                .containsExactly(WORST, BEST, null, MID);
+    }
+
+    @Test
+    void fourCarsWithATieStillUseThreeColors() {
+        // três colocações: 1º verde, 2º amarelo (dividido), 3º vermelho
+        assertThat(Marker.mark(v("200", "180", "180", "150"), Direction.HIGHER_IS_BETTER))
+                .containsExactly(BEST, MID, MID, WORST);
+    }
+
+    @Test
     void missingValueGetsNoColorAndDoesNotCompete() {
         assertThat(Marker.mark(v("140", null, "170"), Direction.HIGHER_IS_BETTER))
                 .containsExactly(WORST, null, BEST);
