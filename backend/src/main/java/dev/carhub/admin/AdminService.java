@@ -33,6 +33,7 @@ import dev.carhub.shared.media.ImageStorage;
 import dev.carhub.shared.web.NotFoundException;
 import dev.carhub.shared.web.Problems;
 import dev.carhub.shared.web.Slugs;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -75,12 +76,13 @@ public class AdminService {
     private final ImageProcessor images;
     private final ImageStorage storage;
     private final VersionPhotos photos;
+    private final JdbcClient db;
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entities;
 
     public AdminService(BrandRepository brands, CarModelRepository models, VersionRepository versions,
                         TechnicalSheetRepository sheets, CatalogQueryService catalog,
-                        ImageProcessor images, ImageStorage storage, VersionPhotos photos) {
+                        ImageProcessor images, ImageStorage storage, VersionPhotos photos, JdbcClient db) {
         this.brands = brands;
         this.models = models;
         this.versions = versions;
@@ -89,6 +91,53 @@ public class AdminService {
         this.images = images;
         this.storage = storage;
         this.photos = photos;
+        this.db = db;
+    }
+
+    /** Resultado da exclusão: se o modelo e a marca ficaram vazios e saíram também. */
+    public record Deleted(boolean modelRemoved, boolean brandRemoved) {
+    }
+
+    /**
+     * Exclui a versão de vez. O banco leva junto (cascade) ficha, consumo, fotos oficiais,
+     * preços e estado da FIPE e o contador de visitas; os arquivos das fotos saem do disco
+     * depois do commit. Conteúdo de usuários (avaliações, carros na garagem) bloqueia.
+     */
+    public Deleted deleteVersion(Long id) {
+        Version v = version(id);
+        long modelId = v.getModel().getId();
+        long brandId = v.getModel().getBrand().getId();
+        long reviews = count("SELECT count(*) FROM review WHERE version_id = :v", id);
+        long garage = count("SELECT count(*) FROM garage_car WHERE version_id = :v", id);
+        if (reviews + garage > 0) {
+            throw Problems.conflict("Versão em uso", "Não dá para excluir: " + inUse(reviews, garage)
+                    + " usam esta versão. Isso apagaria conteúdo de usuários.");
+        }
+        List<String> files = db.sql("""
+                        SELECT image_key AS k FROM version_photo WHERE version_id = :v
+                        UNION SELECT thumb_key FROM version_photo WHERE version_id = :v
+                        UNION SELECT main_photo FROM car_version WHERE id = :v
+                        UNION SELECT main_thumb FROM car_version WHERE id = :v
+                        """).param("v", id).query(String.class).list().stream().filter(Objects::nonNull).toList();
+        versions.flush();
+        entities.detach(v);
+        db.sql("DELETE FROM car_version WHERE id = :v").param("v", id).update();
+        boolean modelGone = count("SELECT count(*) FROM car_version WHERE model_id = :v", modelId) == 0;
+        if (modelGone) db.sql("DELETE FROM car_model WHERE id = :m").param("m", modelId).update();
+        boolean brandGone = modelGone && count("SELECT count(*) FROM car_model WHERE brand_id = :v", brandId) == 0;
+        if (brandGone) db.sql("DELETE FROM brand WHERE id = :b").param("b", brandId).update();
+        afterCommitAll(files, List.of());
+        return new Deleted(modelGone, brandGone);
+    }
+
+    private long count(String sql, long id) {
+        return db.sql(sql).param("v", id).query(Long.class).single();
+    }
+
+    private static String inUse(long reviews, long garage) {
+        String r = reviews == 1 ? "1 avaliação" : reviews + " avaliações";
+        String g = garage == 1 ? "1 carro na garagem" : garage + " carros na garagem";
+        return reviews > 0 && garage > 0 ? r + " e " + g : reviews > 0 ? r : g;
     }
 
     public BrandDto createBrand(BrandInput in) {

@@ -88,6 +88,15 @@ public class AdminController {
         return thenSyncFipe(service.updateVersion(id, in));
     }
 
+    /**
+     * Exclui a versão de vez (ficha, fotos, FIPE, visitas). Recusa (409) se houver
+     * avaliação ou carro na garagem de alguém. Modelo e marca que ficarem vazios saem junto.
+     */
+    @DeleteMapping("/versions/{id}")
+    public AdminService.Deleted deleteVersion(@PathVariable Long id) {
+        return service.deleteVersion(id);
+    }
+
     /** multipart/form-data com o campo "file" (JPG ou PNG, até 15 MB). */
     @PostMapping(path = "/versions/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public VersionDetail replacePhoto(@PathVariable Long id, @RequestParam("file") MultipartFile file) throws IOException {

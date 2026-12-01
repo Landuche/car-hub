@@ -18,6 +18,10 @@ public final class Problems {
         return of(HttpStatus.CONFLICT, "Já existe", detail);
     }
 
+    public static ErrorResponseException conflict(String title, String detail) {
+        return of(HttpStatus.CONFLICT, title, detail);
+    }
+
     public static ErrorResponseException unauthorized(String detail) {
         return of(HttpStatus.UNAUTHORIZED, "Não autenticado", detail);
     }

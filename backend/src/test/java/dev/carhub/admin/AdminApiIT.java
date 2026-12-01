@@ -55,6 +55,9 @@ class AdminApiIT {
     @Autowired
     MockMvcTester mvc;
 
+    @Autowired
+    org.springframework.jdbc.core.simple.JdbcClient db;
+
     private MvcTestResult send(String method, String uri, String json) {
         var req = switch (method) {
             case "POST" -> mvc.post();
@@ -221,6 +224,45 @@ class AdminApiIT {
                 {"version": {"year": 2010, "name": "", "fuel": "FLEX"}, "sheet": {"engine": {"powerCv": -1}}}"""))
                 .hasStatus(HttpStatus.BAD_REQUEST).bodyJson()
                 .extractingPath("$.errors[*].field").asArray().containsExactlyInAnyOrder("version.name", "sheet.engine.powerCv");
+    }
+
+    @Test
+    void deletesAVersionAndTheEmptyModelAndBrand() throws Exception {
+        var brand = send("POST", "/api/admin/brands", "{\"name\":\"Some Já\"}");
+        var model = send("POST", "/api/admin/brands/" + id(brand) + "/models", "{\"name\":\"Efêmero\",\"bodyType\":\"HATCH\"}");
+        long a = id(send("POST", "/api/admin/models/" + id(model) + "/versions", "{\"year\":2020,\"name\":\"1.0\",\"fuel\":\"FLEX\"}"));
+        long b = id(send("POST", "/api/admin/models/" + id(model) + "/versions", "{\"year\":2021,\"name\":\"1.0\",\"fuel\":\"FLEX\"}"));
+        var png = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(800, 500, BufferedImage.TYPE_INT_RGB), "png", png);
+        assertThat(mvc.post().uri("/api/admin/versions/" + a + "/photos?angle=FRONT_34").header("Authorization", TOKEN)
+                .multipart().file(new MockMultipartFile("file", "a.png", "image/png", png.toByteArray()))).hasStatusOk();
+
+        // a primeira sai sozinha: o modelo ainda tem a outra
+        assertThat(send("DELETE", "/api/admin/versions/" + a, null)).hasStatusOk().bodyJson()
+                .hasPathSatisfying("$.modelRemoved", p -> p.assertThat().isEqualTo(false));
+        assertThat(mvc.get().uri("/api/versions/" + a)).hasStatus(HttpStatus.NOT_FOUND);
+
+        // a última leva modelo e marca
+        assertThat(send("DELETE", "/api/admin/versions/" + b, null)).hasStatusOk().bodyJson()
+                .hasPathSatisfying("$.modelRemoved", p -> p.assertThat().isEqualTo(true))
+                .hasPathSatisfying("$.brandRemoved", p -> p.assertThat().isEqualTo(true));
+        assertThat(send("DELETE", "/api/admin/versions/" + b, null)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/api/brands")).bodyJson().extractingPath("$[*].name").asArray().doesNotContain("Some Já");
+    }
+
+    @Test
+    void wontDeleteAVersionSomeoneReviewedOrOwns() throws Exception {
+        long civic = idOfSeeded("civic");
+        long ana = db.sql("INSERT INTO app_user (name, slug, email, password_hash) VALUES ('Ana', 'ana', 'ana@exemplo.dev', 'x') RETURNING id")
+                .query(Long.class).single();
+        assertThat(mvc.post().uri("/api/me/garage").header("Authorization", TestTokens.bearer(ana, java.util.List.of("USER")))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"versionId\":" + civic + "}")).hasStatus2xxSuccessful();
+        assertThat(send("DELETE", "/api/admin/versions/" + civic, null)).hasStatus(HttpStatus.CONFLICT).bodyJson()
+                .extractingPath("$.detail").asString().contains("1 carro na garagem");
+        assertThat(mvc.get().uri("/api/versions/" + civic)).hasStatusOk();
+        // e só admin exclui
+        assertThat(mvc.delete().uri("/api/admin/versions/" + civic).header("Authorization", TestTokens.USER))
+                .hasStatus(HttpStatus.FORBIDDEN);
     }
 
     private long idOfSeeded(String q) throws Exception {

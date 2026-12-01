@@ -133,6 +133,13 @@ export class AdminApi {
     return firstValueFrom(this.http.post<VersionDetail>(`/api/admin/versions/${id}/photos`, body, { params: { angle } }));
   }
 
+  /** Exclui a versão de vez (409 se alguém avaliou ou tem na garagem). Modelo/marca vazios saem junto. */
+  deleteVersion(id: number) {
+    return firstValueFrom(
+      this.http.delete<{ modelRemoved: boolean; brandRemoved: boolean }>(`/api/admin/versions/${id}`),
+    );
+  }
+
   deletePhoto(id: number, photoId: number) {
     return firstValueFrom(this.http.delete<VersionDetail>(`/api/admin/versions/${id}/photos/${photoId}`));
   }

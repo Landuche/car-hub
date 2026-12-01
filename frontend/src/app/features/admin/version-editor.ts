@@ -76,6 +76,11 @@ export class VersionEditor {
   readonly modelId = input<number>();
   readonly created = output<VersionDetail>();
   readonly changed = output<VersionDetail>();
+  /** Versão excluída: diz se o modelo e a marca ficaram vazios e saíram junto. */
+  readonly deleted = output<{ modelRemoved: boolean; brandRemoved: boolean }>();
+
+  /** Excluir pede confirmação na própria tela (sem diálogo do navegador). */
+  protected readonly confirmingDelete = signal(false);
 
   private readonly catalog = inject(CatalogApi);
   private readonly admin = inject(AdminApi);
@@ -310,6 +315,17 @@ export class VersionEditor {
         this.changed.emit(latest);
       }
     });
+  }
+
+  async deleteVersion(): Promise<void> {
+    const id = this.versionId();
+    if (!id || this.saving()) return;
+    await this.guard(async () => {
+      const r = await this.admin.deleteVersion(id);
+      this.confirmingDelete.set(false);
+      this.deleted.emit(r);
+    });
+    this.confirmingDelete.set(false);
   }
 
   private identityInput(): VersionInput | null {

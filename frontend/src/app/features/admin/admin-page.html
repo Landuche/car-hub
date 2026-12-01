@@ -122,7 +122,7 @@
       @if (creatingVersion()) {
         <app-version-editor [modelId]="model()" (created)="onVersionCreated($event)" />
       } @else if (v()) {
-        <app-version-editor [versionId]="v()" (changed)="onVersionChanged()" />
+        <app-version-editor [versionId]="v()" (changed)="onVersionChanged()" (deleted)="onVersionDeleted($event)" />
       } @else {
         <div class="card flex flex-col items-center px-6 py-20 text-center">
           <p class="font-medium">Nada selecionado</p>

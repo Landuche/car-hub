@@ -84,6 +84,20 @@ export class AdminPage {
     this.versions.reload();
   }
 
+  /** Depois de excluir, volta para o modelo (ou para a marca/início, se eles saíram junto). */
+  protected onVersionDeleted(r: { modelRemoved: boolean; brandRemoved: boolean }): void {
+    if (r.brandRemoved) {
+      this.brands.reload();
+      this.go({ brand: null, model: null, v: null, nova: null });
+    } else if (r.modelRemoved) {
+      this.models.reload();
+      this.go({ model: null, v: null, nova: null });
+    } else {
+      this.versions.reload();
+      this.go({ v: null, nova: null });
+    }
+  }
+
   protected go(params: Record<string, string | number | null>): void {
     this.problem.set(null);
     this.router.navigate([], { queryParams: params, queryParamsHandling: 'merge' });
