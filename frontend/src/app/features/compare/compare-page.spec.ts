@@ -10,7 +10,7 @@ import { ComparePage, parseIds } from './compare-page';
 
 describe('parseIds', () => {
   it('keeps positive integers, unique, at most three', () => {
-    expect(parseIds('3,1,x,3,-2,7,9')).toEqual([3, 1, 7]);
+    expect(parseIds('3,1,x,3,-2,7,9,11')).toEqual([3, 1, 7, 9]);
     expect(parseIds(undefined)).toEqual([]);
   });
 });

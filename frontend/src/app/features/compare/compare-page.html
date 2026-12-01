@@ -34,9 +34,9 @@
   <!-- Vazio -->
   <div class="card mt-8 flex flex-col items-center px-6 py-16 text-center">
     <div class="flex -space-x-3" aria-hidden="true">
-      @for (i of [0, 1, 2]; track i) {
+      @for (i of [0, 1, 2, 3]; track i) {
         <div class="grid size-14 place-items-center rounded-2xl border border-dashed border-line bg-surface-2 text-ink-3"
-             [style.transform]="'rotate(' + (i - 1) * 6 + 'deg)'">
+             [style.transform]="'rotate(' + (i - 1.5) * 6 + 'deg)'">
           <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
             <path d="M5 16h14l-1.5-5.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5zM7 19v-3M17 19v-3" />
           </svg>
@@ -79,7 +79,7 @@
       <div class="absolute inset-x-0 top-0 -mx-4 border-b border-line/70 bg-bg/95 backdrop-blur-xl transition-opacity duration-200 sm:mx-0"
            [class.opacity-0]="!showBar()" [class.pointer-events-none]="!showBar()" [attr.aria-hidden]="!showBar()">
         <div #head class="relative overflow-hidden px-4 sm:px-0">
-          <div class="grid gap-x-3 py-2.5" [style.grid-template-columns]="columns()" [style.min-width]="minWidth()" [style.max-width]="maxWidth()">
+          <div class="grid gap-x-3 py-2.5" [style.grid-template-columns]="columns()" [style.min-width]="minWidth()">
             @if (!narrow()) { <p class="num self-center text-xs text-ink-3">{{ versions().length }} de {{ max }}</p> }
             @for (v of versions(); track v.id) {
               <div class="flex min-w-0 items-center gap-2">
@@ -96,8 +96,8 @@
     </div>
 
     <div #body class="relative -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0" (scroll)="syncScroll(head, body)">
-      <div [style.min-width]="minWidth()" [style.max-width]="maxWidth()">
-        <!-- Ângulo das fotos: os 3 carros trocam juntos -->
+      <div [style.min-width]="minWidth()">
+        <!-- Ângulo das fotos: todos os carros trocam juntos -->
         @if (angles().length > 1) {
           <div class="mb-3 flex gap-1.5 overflow-x-auto pb-1" role="radiogroup" aria-label="Ângulo das fotos">
             @for (a of angles(); track a.key) {
@@ -113,7 +113,7 @@
         <div #cards class="grid gap-x-2 md:gap-x-3" [style.grid-template-columns]="columns()">
           @if (!narrow()) { <div></div> }
           @for (v of versions(); track v.id) {
-            <article class="relative flex min-w-0 flex-col gap-2">
+            <article class="relative flex w-full max-w-xl min-w-0 flex-col gap-2">
               <a [routerLink]="['/versoes', v.id]" class="group block">
                 @let shot = photoFor(v);
                 <div class="relative">
@@ -150,6 +150,9 @@
         </div>
 
         <!-- Tabela -->
+        @if (showFipeChart() && sections()[0]?.section?.id !== 'price') {
+          <ng-container [ngTemplateOutlet]="fipeChart" />
+        }
         @for (s of sections(); track s.section.id) {
           <section class="mt-8" [attr.aria-label]="s.section.title">
             <h2 class="sticky left-0 flex w-max items-baseline gap-2.5 pb-3">
@@ -208,6 +211,9 @@
               }
             </div>
           </section>
+          @if (s.section.id === 'price' && showFipeChart()) {
+            <ng-container [ngTemplateOutlet]="fipeChart" />
+          }
         } @empty {
           <p class="card mt-6 px-6 py-10 text-center text-sm text-ink-2">
             @if (onlyDiff()) { Nenhuma diferença nos campos preenchidos. } @else { Essas versões ainda não têm ficha preenchida. }
@@ -223,11 +229,13 @@
       </div>
     </div>
 
-    <!-- Preço FIPE ao longo do tempo -->
-    @if (showFipeChart()) {
-      <section class="mt-10" aria-labelledby="fipe-compare-title">
+  </div>
+}
+
+<!-- Preço FIPE ao longo do tempo: logo depois da linha de preço -->
+<ng-template #fipeChart>
+      <section class="mt-8" aria-labelledby="fipe-compare-title">
         <h2 id="fipe-compare-title" class="flex items-baseline gap-2.5 pb-3">
-          <span class="kicker">FIPE</span>
           <span class="font-display text-lg font-bold tracking-tight [font-stretch:112%]">Preço ao longo do tempo</span>
         </h2>
         <div class="card p-5">
@@ -242,6 +250,4 @@
           <p class="mt-3 text-[11px] text-ink-3">Fonte: Tabela FIPE. Um ponto por mês desde que a versão foi vinculada.</p>
         </div>
       </section>
-    }
-  </div>
-}
+</ng-template>

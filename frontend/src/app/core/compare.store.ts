@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
 import { VersionDetail } from './api/catalog.models';
 
-export const MAX_COMPARE = 3;
+export const MAX_COMPARE = 4;
 const KEY = 'carhub.compare';
 
 /** Item escolhido para comparar, com o mínimo para mostrar na bandeja. */
@@ -14,7 +14,7 @@ export interface CompareItem {
 export const versionLabel = (v: VersionDetail): string => `${v.model.name} ${v.name} ${v.year}`;
 
 /**
- * Seleção do comparativo (até 3 versões). Vive no navegador só como
+ * Seleção do comparativo (até 4 versões). Vive no navegador só como
  * conveniência: o link /comparar?v=1,2,3 é o que vale para compartilhar.
  */
 @Injectable({ providedIn: 'root' })

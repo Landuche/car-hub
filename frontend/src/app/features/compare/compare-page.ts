@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ok } from '../../shared/resource';
 import {
   ChangeDetectionStrategy,
@@ -31,7 +32,7 @@ function mediaQuery(query: string) {
   return s.asReadonly();
 }
 
-/** "3,1,x,3,7,9" → [3, 1, 7] (inteiros positivos, sem repetir, no máximo 3). */
+/** "3,1,x,3,7,9,11" → [3, 1, 7, 9] (inteiros positivos, sem repetir, no máximo MAX_COMPARE). */
 export function parseIds(raw: string | null | undefined): number[] {
   const ids = (raw ?? '')
     .split(',')
@@ -48,7 +49,7 @@ const MARK_LABEL: Record<Mark, string> = { BEST: 'melhor', MID: 'intermediário'
  */
 @Component({
   selector: 'app-compare-page',
-  imports: [RouterLink, CarArt, VersionPicker, FipeChart],
+  imports: [RouterLink, NgTemplateOutlet, CarArt, VersionPicker, FipeChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './compare-page.html',
 })
@@ -120,23 +121,22 @@ export class ComparePage implements OnInit {
    */
   protected readonly narrow = mediaQuery('(max-width: 767px)');
 
-  /** Coluna de rótulos + uma por carro (larga) ou só os carros (estreita). */
+  /**
+   * Coluna de rótulos + uma por carro (larga) ou só os carros (estreita). As colunas
+   * dividem a largura toda, com 1 carro ou com 4; o teto fica só na foto (ver template).
+   * Na estreita com 4 carros cada coluna tem um mínimo e a tabela rola de lado.
+   */
   protected readonly columns = computed(() => {
     const n = Math.max(1, this.versions().length);
-    if (this.narrow()) return `repeat(${n}, minmax(0, 1fr))`;
-    // Com menos de 3 carros, cada coluna tem teto: senão um carro sozinho estica a tela toda.
-    return `var(--label-col) repeat(${n}, minmax(11.5rem, ${n < MAX_COMPARE ? '20rem' : '1fr'}))`;
+    if (this.narrow()) return `repeat(${n}, minmax(${n > 3 ? '6.5rem' : '0'}, 1fr))`;
+    return `var(--label-col) repeat(${n}, minmax(11.5rem, 1fr))`;
   });
 
-  /** Largura máxima da tabela quando há menos de 3 carros (rótulos + colunas com teto + espaços). */
-  protected readonly maxWidth = computed(() => {
-    const n = Math.max(1, this.versions().length);
-    return this.narrow() || n >= MAX_COMPARE ? null : `calc(var(--label-col) + ${n} * 20rem + ${n} * 0.75rem)`;
-  });
-
-  /** Largura mínima (só na larga): abaixo disso a tabela rola na horizontal. */
+  /** Largura mínima: abaixo disso a tabela rola na horizontal. */
   protected readonly minWidth = computed(() => {
-    return this.narrow() ? null : `calc(var(--label-col) + ${Math.max(1, this.versions().length)} * 12.25rem)`;
+    const n = Math.max(1, this.versions().length);
+    if (this.narrow()) return n > 3 ? `${n * 6.5}rem` : null;
+    return `calc(var(--label-col) + ${n} * 12.25rem)`;
   });
 
   protected readonly markLabel = MARK_LABEL;

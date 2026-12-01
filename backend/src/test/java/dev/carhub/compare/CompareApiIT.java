@@ -98,8 +98,8 @@ class CompareApiIT {
     }
 
     @Test
-    void rejectsMoreThanThreeOrRepeatedIds() {
-        assertThat(mvc.get().uri("/api/compare?ids=1,2,3,4"))
+    void rejectsMoreThanFourOrRepeatedIds() {
+        assertThat(mvc.get().uri("/api/compare?ids=1,2,3,4,5"))
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
         assertThat(mvc.get().uri("/api/compare?ids=" + bmw + "," + bmw)).hasStatus(HttpStatus.BAD_REQUEST);

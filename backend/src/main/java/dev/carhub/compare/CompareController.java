@@ -20,7 +20,7 @@ public class CompareController {
         this.service = service;
     }
 
-    /** GET /api/compare?ids=3,1,7 — de 1 a 3 versões distintas, na ordem pedida. */
+    /** GET /api/compare?ids=3,1,7 — de 1 a 4 versões distintas, na ordem pedida. */
     @GetMapping
     public Comparison compare(@RequestParam List<Long> ids) {
         if (ids.isEmpty() || ids.size() > CompareService.MAX_VERSIONS) {

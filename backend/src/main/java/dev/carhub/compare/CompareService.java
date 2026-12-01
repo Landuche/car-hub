@@ -19,7 +19,7 @@ import java.util.stream.IntStream;
 @Transactional(readOnly = true)
 public class CompareService {
 
-    public static final int MAX_VERSIONS = 3;
+    public static final int MAX_VERSIONS = 4;
 
     private final CatalogQueryService catalog;
 

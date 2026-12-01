@@ -232,12 +232,6 @@
         </section>
       }
 
-      <!-- Opinião dos donos -->
-      <section id="donos" class="scroll-mt-24" aria-labelledby="owners-title">
-        <h2 id="owners-title" class="display mb-6 text-3xl sm:text-4xl">Opinião dos donos</h2>
-        <app-reviews-section [versionId]="v.id" (changed)="version.reload()" />
-      </section>
-
       <!-- Números calculados -->
       @if (derived().length) {
         <section aria-labelledby="derived-title">
@@ -290,6 +284,12 @@
             <p class="py-4 text-xs text-ink-3">Ainda sem dados: {{ emptySections().join(', ') }}.</p>
           }
         </div>
+      </section>
+
+      <!-- Opinião dos donos -->
+      <section id="donos" class="scroll-mt-24" aria-labelledby="owners-title">
+        <h2 id="owners-title" class="display mb-6 text-3xl sm:text-4xl">Opinião dos donos</h2>
+        <app-reviews-section [versionId]="v.id" (changed)="version.reload()" />
       </section>
   </div>
   <app-lightbox [items]="lightboxItems()" [(index)]="lightboxIndex" />
