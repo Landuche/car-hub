@@ -30,6 +30,9 @@ class AuthApiIT {
     @Autowired
     MockMvcTester mvc;
 
+    @Autowired
+    org.springframework.jdbc.core.simple.JdbcClient db;
+
     private MvcTestResult post(String uri, String json) {
         return mvc.post().uri(uri).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
     }
@@ -112,11 +115,29 @@ class AuthApiIT {
         Cookie second = refreshCookie(r1);
         assertThat(second.getValue()).isNotEqualTo(first.getValue());
 
-        // o primeiro já foi usado: reapresentá-lo derruba a família (inclusive o segundo)
+        // outra aba com o mesmo cookie, segundos depois: ainda vale (mesma sessão)
+        var otherTab = mvc.post().uri("/api/auth/refresh").cookie(first).exchange();
+        assertThat(otherTab).hasStatusOk();
+        assertThat(refreshCookie(otherTab).getValue()).isNotEqualTo(second.getValue());
+
+        // passada a tolerância, reapresentar o primeiro é reuso: derruba a família (inclusive o segundo)
+        db.sql("UPDATE refresh_token SET rotated_at = now() - interval '5 minutes' WHERE rotated_at IS NOT NULL").update();
         var reuse = mvc.post().uri("/api/auth/refresh").cookie(first).exchange();
         assertThat(reuse).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(refreshCookie(reuse).getMaxAge()).isZero();
         assertThat(mvc.post().uri("/api/auth/refresh").cookie(second)).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void failuresFromOneIpDontLockTheOwnerOut() {
+        register("Lu", "lu@exemplo.dev");
+        for (int i = 0; i < LoginThrottle.MAX_FAILURES; i++) {
+            mvc.post().uri("/api/auth/login").header("X-Real-IP", "203.0.113.9").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"email\":\"lu@exemplo.dev\",\"password\":\"errada-errada\"}").exchange();
+        }
+        // de outro IP, a dona entra normalmente
+        assertThat(mvc.post().uri("/api/auth/login").header("X-Real-IP", "198.51.100.7").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"lu@exemplo.dev\",\"password\":\"senha-boa-123\"}")).hasStatusOk();
     }
 
     @Test

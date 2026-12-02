@@ -11,7 +11,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.ErrorResponseException;
 
 import java.time.Instant;
 
@@ -60,7 +62,13 @@ public class AuthService {
             throw Problems.conflict("Já existe uma conta com esse e-mail.");
         }
         String name = in.name().trim();
-        User u = users.save(new User(name, uniqueSlug(name), email, passwords.encode(in.password())));
+        User u;
+        try {
+            u = users.saveAndFlush(new User(name, uniqueSlug(name), email, passwords.encode(in.password())));
+        } catch (DataIntegrityViolationException e) {
+            // Dois cadastros juntos (duplo clique): o índice único decide e o segundo recebe 409, não 500.
+            throw Problems.conflict("Já existe uma conta com esse e-mail.");
+        }
         return open(u);
     }
 
@@ -77,8 +85,13 @@ public class AuthService {
         return open(u);
     }
 
+    /**
+     * O 401 não desfaz a transação: quando um token revogado é reusado, a revogação da
+     * sessão inteira (feita logo antes do erro) precisa ficar gravada.
+     */
+    @Transactional(noRollbackFor = ErrorResponseException.class)
     public Session refresh(String raw) {
-        var rotated = refreshTokens.rotate(raw, Instant.now().plus(props.refreshTtl()))
+        var rotated = refreshTokens.rotate(raw, Instant.now().plus(props.refreshTtl()), props.rotationGrace())
                 .orElseThrow(() -> Problems.unauthorized("Sessão expirada. Entre de novo."));
         User u = users.findById(rotated.userId())
                 .orElseThrow(() -> Problems.unauthorized("Sessão expirada. Entre de novo."));

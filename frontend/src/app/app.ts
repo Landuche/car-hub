@@ -7,6 +7,7 @@ import { ThemeService } from './core/theme.service';
 import { CompareTray } from './features/compare/compare-tray';
 import { AuthService } from './core/auth/auth.service';
 import { UserMenu } from './shared/ui/user-menu';
+import { Notice } from './core/notice';
 
 @Component({
   selector: 'app-root',
@@ -67,6 +68,20 @@ import { UserMenu } from './shared/ui/user-menu';
       <router-outlet />
     </main>
 
+    @if (notice.current(); as n) {
+      <div class="fixed inset-x-4 top-20 z-50 mx-auto flex max-w-md items-start gap-3 rounded-2xl border border-worst/40 bg-surface px-4 py-3 shadow-xl sm:inset-x-auto sm:right-6"
+           role="alert">
+        <p class="min-w-0 flex-1 text-sm">
+          <span class="block font-medium">{{ n.title }}</span>
+          <span class="text-ink-2">{{ n.detail }}</span>
+        </p>
+        <button type="button" class="grid size-7 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink"
+                (click)="notice.dismiss()" aria-label="Fechar aviso">
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+    }
+
     @if (compare.count() && !hideTray() && !compare.trayClosed()) {
       <app-compare-tray />
     }
@@ -83,6 +98,7 @@ export class App {
   protected readonly theme = inject(ThemeService);
   protected readonly compare = inject(CompareStore);
   protected readonly auth = inject(AuthService);
+  protected readonly notice = inject(Notice);
 
   private readonly router = inject(Router);
   /** A bandeja some onde atrapalha: no próprio comparativo e no admin (barra de salvar). */

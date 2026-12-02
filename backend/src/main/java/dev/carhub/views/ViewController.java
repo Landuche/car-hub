@@ -4,6 +4,7 @@ import dev.carhub.catalog.web.CatalogDtos.VersionSummary;
 import dev.carhub.catalog.web.CatalogQueryService;
 import dev.carhub.compare.CompareService;
 import jakarta.servlet.http.HttpServletRequest;
+import dev.carhub.shared.web.ClientIp;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -75,10 +76,7 @@ public class ViewController {
                 .toList();
     }
 
-    /** IP do cliente: o nginx do front manda X-Real-IP; acesso direto usa o endereço da conexão. */
     private static ViewService.Visitor visitor(HttpServletRequest req, Authentication auth) {
-        String real = req.getHeader("X-Real-IP");
-        String ip = real != null && !real.isBlank() && real.length() <= 45 ? real.trim() : req.getRemoteAddr();
-        return new ViewService.Visitor(ip, req.getHeader(HttpHeaders.USER_AGENT), auth);
+        return new ViewService.Visitor(ClientIp.of(req), req.getHeader(HttpHeaders.USER_AGENT), auth);
     }
 }

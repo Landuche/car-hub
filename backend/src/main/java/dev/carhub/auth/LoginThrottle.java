@@ -12,9 +12,10 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Freio contra força bruta no login: muitas falhas seguidas por e-mail ou por IP
- * bloqueiam novas tentativas por um tempo. Em memória (uma instância só);
- * com mais réplicas, isso iria para o Redis.
+ * Freio contra força bruta no login: muitas falhas seguidas de um IP, para um e-mail
+ * ou no total, bloqueiam novas tentativas desse IP por um tempo. A conta em si nunca
+ * é travada para todo mundo (senão qualquer um bloquearia o login de outra pessoa).
+ * Em memória (uma instância só); com mais réplicas, isso iria para o Redis.
  */
 @Component
 class LoginThrottle {
@@ -36,18 +37,22 @@ class LoginThrottle {
     }
 
     void check(String email, String client) {
-        if (count("e:" + email) >= MAX_FAILURES || count("c:" + client) >= MAX_FAILURES_PER_CLIENT) {
+        if (count(pair(email, client)) >= MAX_FAILURES || count("c:" + client) >= MAX_FAILURES_PER_CLIENT) {
             throw Problems.tooManyRequests("Muitas tentativas de login. Espere alguns minutos e tente de novo.");
         }
     }
 
     void failed(String email, String client) {
-        add("e:" + email);
+        add(pair(email, client));
         add("c:" + client);
     }
 
     void succeeded(String email, String client) {
-        failures.remove("e:" + email);
+        failures.remove(pair(email, client));
+    }
+
+    private static String pair(String email, String client) {
+        return "e:" + email + "|" + client;
     }
 
     private int count(String key) {

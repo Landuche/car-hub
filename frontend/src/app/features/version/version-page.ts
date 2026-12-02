@@ -8,6 +8,7 @@ import { AdminApi } from '../../core/admin/admin.api';
 import { Lightbox, LightboxItem } from '../../shared/ui/lightbox';
 import { ANGLE_LABEL } from '../../shared/labels';
 import { AuthService } from '../../core/auth/auth.service';
+import { Notice } from '../../core/notice';
 import { CarArt } from '../../shared/ui/car-art';
 import { BODY_LABEL, FUEL_LABEL, ORIGIN_LABEL } from '../../shared/labels';
 import { money, monthLabel, num, pct } from '../../shared/format';
@@ -179,14 +180,19 @@ export class VersionPage {
 
   /** Moderação: some da página da versão (continua na garagem da pessoa). */
   protected async hideOwnerPhoto(photoId: number): Promise<void> {
-    await this.adminApi.hideOwnerPhoto(photoId, true);
-    this.version.reload();
+    try {
+      await this.adminApi.hideOwnerPhoto(photoId, true);
+      this.version.reload();
+    } catch (e) {
+      this.notice.error(e);
+    }
   }
 
   // ---- garagem -----------------------------------------------------------------
   protected readonly auth = inject(AuthService);
   private readonly adminApi = inject(AdminApi);
   private readonly garage = inject(GarageApi);
+  private readonly notice = inject(Notice);
   protected readonly addingToGarage = signal(false);
 
   /** Logado: põe na garagem e abre o carro para colocar fotos e a história. Senão, entrar e voltar. */
@@ -201,6 +207,8 @@ export class VersionPage {
     try {
       const car = await this.garage.add(v.id);
       this.router.navigate(['/garagem', car.id]);
+    } catch (e) {
+      this.notice.error(e); // ex.: garagem cheia
     } finally {
       this.addingToGarage.set(false);
     }

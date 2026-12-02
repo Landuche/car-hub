@@ -156,10 +156,12 @@ public class GarageService {
             throw Problems.badRequest("Limite de fotos", "Cada carro tem até " + MAX_PHOTOS + " fotos.");
         }
         var processed = images.toJpegWithThumb(upload);
+        // A limpeza do rollback é registrada logo após gravar cada arquivo, antes de qualquer SQL.
         String image = storage.store("garage", processed.full().bytes(), "jpg");
+        deleteFiles(List.of(), List.of(image));
         String thumb = storage.store("garage", processed.thumb().bytes(), "jpg");
+        deleteFiles(List.of(), List.of(thumb));
         store.addPhoto(carId, image, thumb, angle);
-        deleteFiles(List.of(), List.of(image, thumb)); // rollback apaga os arquivos novos
         return car(carId);
     }
 

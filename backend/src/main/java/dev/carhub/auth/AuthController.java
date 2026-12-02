@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import dev.carhub.shared.web.ClientIp;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -60,7 +61,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginInput in, HttpServletRequest req) {
-        return respond(HttpStatus.OK, auth.login(in, clientIp(req)));
+        return respond(HttpStatus.OK, auth.login(in, ClientIp.of(req)));
     }
 
     @PostMapping("/refresh")
@@ -98,12 +99,6 @@ public class AuthController {
         return ResponseEntity.status(status)
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .body(new AuthResponse(s.access().value(), s.access().expiresAt(), Me.of(s.user())));
-    }
-
-    /** IP do cliente: o nginx do front manda X-Real-IP; acesso direto à API usa o endereço da conexão. */
-    private static String clientIp(HttpServletRequest req) {
-        String real = req.getHeader("X-Real-IP");
-        return real != null && !real.isBlank() && real.length() <= 45 ? real.trim() : req.getRemoteAddr();
     }
 
     private ResponseCookie clear() {

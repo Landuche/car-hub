@@ -15,6 +15,14 @@ public interface FipeGateway {
     /** Preços dos últimos meses (no plano gratuito, 3), do mais novo para o mais antigo. */
     List<MonthPrice> history(String fipeCode, String yearCode);
 
+    /**
+     * Requisições HTTP feitas desde que a aplicação subiu (cada nova tentativa conta).
+     * Quem não sabe contar devolve 0, e cada chamada vale uma requisição.
+     */
+    default long requestsMade() {
+        return 0;
+    }
+
     record YearOption(String code, String name) {
     }
 

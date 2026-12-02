@@ -36,6 +36,8 @@ carhub:
     jwt-key-file: ${JWT_KEY_FILE:.keys/jwt.key}
     access-ttl: 15m
     refresh-ttl: 30d
+    # Várias abas abrindo juntas usam o mesmo cookie: o token trocado ainda vale por alguns segundos.
+    rotation-grace: 30s
     # true em produção (HTTPS): o cookie do refresh só trafega criptografado.
     secure-cookie: ${AUTH_SECURE_COOKIE:false}
     # Esse e-mail vira ADMIN ao subir; com ADMIN_PASSWORD, a conta é criada se não existir.

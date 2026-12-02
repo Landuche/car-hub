@@ -9,6 +9,7 @@ import java.time.Duration;
  * @param jwtKeyFile    arquivo da chave gerada na primeira subida, quando não há jwtSecret (fora do banco)
  * @param accessTtl     validade do access token (curta: vive só na memória do front)
  * @param refreshTtl    validade do refresh token (cookie HttpOnly)
+ * @param rotationGrace por quanto tempo um refresh token recém-trocado ainda é aceito (várias abas abrindo juntas)
  * @param secureCookie  cookie só por HTTPS (ligar em produção)
  * @param adminEmail    esse usuário vira ADMIN ao subir (e é criado se houver adminPassword)
  * @param adminPassword senha do admin criado no primeiro boot (opcional)
@@ -19,6 +20,7 @@ public record AuthProperties(
         String jwtKeyFile,
         Duration accessTtl,
         Duration refreshTtl,
+        Duration rotationGrace,
         boolean secureCookie,
         String adminEmail,
         String adminPassword

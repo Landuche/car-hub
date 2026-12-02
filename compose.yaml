@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: carhub
       POSTGRES_PASSWORD: ${DB_PASSWORD:-carhub}
     ports:
-      - "5432:5432"
+      - "5432:5432"   # para desenvolvimento; em produção, não publique o banco
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -32,7 +32,7 @@ services:
       MEDIA_DIR: /data/media
       JWT_KEY_FILE: /data/keys/jwt.key
     ports:
-      - "8080:8080"
+      - "8080:8080"   # para desenvolvimento; em produção, só o front (4200) fica exposto
     volumes:
       - media:/data/media
       - keys:/data/keys

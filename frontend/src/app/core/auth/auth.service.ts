@@ -81,8 +81,10 @@ export class AuthService {
         this.open(r);
         return true;
       })
-      .catch(() => {
-        this.clear();
+      .catch((e: unknown) => {
+        // Só 401/403 querem dizer "sessão inválida". Rede fora ou servidor reiniciando (0, 5xx)
+        // não apagam o usuário: o cookie continua valendo e a próxima tentativa resolve.
+        if (e instanceof HttpErrorResponse && (e.status === 401 || e.status === 403)) this.clear();
         return false;
       })
       .finally(() => (this.refreshing = null));

@@ -243,8 +243,13 @@ public class FipeSyncService {
                 sameCode ? old.yearLabel() : null, Status.ERROR, e.getMessage(), ref, null));
     }
 
-    private static <T> T call(int[] counter, java.util.function.Supplier<T> request) {
-        counter[0]++;
-        return request.get();
+    /** Conta as requisições HTTP reais da chamada (novas tentativas incluídas) no orçamento da execução. */
+    private <T> T call(int[] counter, java.util.function.Supplier<T> request) {
+        long before = api.requestsMade();
+        try {
+            return request.get();
+        } finally {
+            counter[0] += (int) Math.max(1, api.requestsMade() - before);
+        }
     }
 }

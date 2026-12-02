@@ -8,6 +8,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -18,6 +19,8 @@ import java.util.UUID;
  * Refresh tokens opacos (256 bits aleatórios). No banco só fica o SHA-256.
  * Rotação: cada uso revoga o atual e emite outro da mesma família. Se alguém
  * apresentar um token já revogado, é sinal de vazamento: a família toda cai.
+ * Exceção: um token trocado há poucos segundos (várias abas abrindo juntas com o
+ * mesmo cookie) ainda vale uma vez mais, se a sessão continua ativa.
  */
 @Repository
 class RefreshTokens {
@@ -30,7 +33,7 @@ class RefreshTokens {
     record Rotated(long userId, Issued token) {
     }
 
-    private record Row(long id, long userId, UUID family, Instant expiresAt, Instant revokedAt) {
+    private record Row(long id, long userId, UUID family, Instant expiresAt, Instant revokedAt, Instant rotatedAt) {
     }
 
     private final JdbcClient db;
@@ -44,26 +47,43 @@ class RefreshTokens {
     }
 
     /** @return o dono e o token novo; vazio se o token não vale (expirado, revogado ou desconhecido) */
-    Optional<Rotated> rotate(String raw, Instant newExpiresAt) {
+    Optional<Rotated> rotate(String raw, Instant newExpiresAt, Duration grace) {
         Optional<Row> found = find(raw);
         if (found.isEmpty()) {
             return Optional.empty();
         }
         Row row = found.get();
-        if (row.revokedAt() != null) {
-            revokeFamily(row.family()); // reuso de token revogado: derruba a sessão inteira
-            return Optional.empty();
-        }
         if (row.expiresAt().isBefore(Instant.now())) {
             return Optional.empty();
         }
-        // Só revoga se ainda não foi revogado: com dois pedidos simultâneos, só um vence.
-        int changed = db.sql("UPDATE refresh_token SET revoked_at = now() WHERE id = :id AND revoked_at IS NULL")
-                .param("id", row.id()).update();
-        if (changed == 0) {
-            return Optional.empty();
+        if (row.revokedAt() == null) {
+            // Só um pedido troca o token (a linha fica travada até o commit dele).
+            int changed = db.sql("""
+                            UPDATE refresh_token SET revoked_at = now(), rotated_at = now()
+                            WHERE id = :id AND revoked_at IS NULL""")
+                    .param("id", row.id()).update();
+            if (changed == 1) {
+                return Optional.of(new Rotated(row.userId(), insert(row.userId(), row.family(), newExpiresAt)));
+            }
+            row = find(raw).orElseThrow(); // outro pedido trocou antes: vale o estado dele
         }
-        return Optional.of(new Rotated(row.userId(), insert(row.userId(), row.family(), newExpiresAt)));
+        if (justRotated(row, grace)) {
+            // Outra aba usou o mesmo cookie segundos antes: emite mais um token da mesma sessão.
+            return Optional.of(new Rotated(row.userId(), insert(row.userId(), row.family(), newExpiresAt)));
+        }
+        revokeFamily(row.family()); // reuso de token revogado: derruba a sessão inteira
+        return Optional.empty();
+    }
+
+    /** Trocado há menos de {@code grace} e a sessão ainda tem token ativo (não houve saída nem troca de senha). */
+    private boolean justRotated(Row row, Duration grace) {
+        if (row.rotatedAt() == null || row.rotatedAt().isBefore(Instant.now().minus(grace))) {
+            return false;
+        }
+        return db.sql("""
+                        SELECT EXISTS (SELECT 1 FROM refresh_token
+                                       WHERE family = :f AND revoked_at IS NULL AND expires_at > now())""")
+                .param("f", row.family()).query(Boolean.class).single();
     }
 
     void revoke(String raw) {
@@ -95,12 +115,18 @@ class RefreshTokens {
         if (raw == null || raw.isBlank() || raw.length() > 100) {
             return Optional.empty();
         }
-        return db.sql("SELECT id, user_id, family, expires_at, revoked_at FROM refresh_token WHERE token_hash = :h")
+        return db.sql("""
+                        SELECT id, user_id, family, expires_at, revoked_at, rotated_at
+                        FROM refresh_token WHERE token_hash = :h""")
                 .param("h", hash(raw))
                 .query((rs, n) -> new Row(rs.getLong("id"), rs.getLong("user_id"), rs.getObject("family", UUID.class),
-                        rs.getTimestamp("expires_at").toInstant(),
-                        rs.getTimestamp("revoked_at") == null ? null : rs.getTimestamp("revoked_at").toInstant()))
+                        rs.getTimestamp("expires_at").toInstant(), instant(rs.getTimestamp("revoked_at")),
+                        instant(rs.getTimestamp("rotated_at"))))
                 .optional();
+    }
+
+    private static Instant instant(Timestamp t) {
+        return t == null ? null : t.toInstant();
     }
 
     static String hash(String raw) {

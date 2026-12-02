@@ -238,12 +238,14 @@ public class AdminService {
     public VersionDetail putPhoto(Long id, PhotoAngle angle, byte[] upload) {
         Version v = version(id);
         var img = images.toJpegWithThumb(upload);
+        // Cada arquivo novo já nasce com a limpeza do rollback registrada: se algo falhar daqui em diante, ele some.
         String image = storage.store("versions", img.full().bytes(), "jpg");
+        afterCommitAll(List.of(), List.of(image));
         String thumb = storage.store("versions", img.thumb().bytes(), "jpg");
+        afterCommitAll(List.of(), List.of(thumb));
         versions.flush(); // nada pendente na entidade antes do SQL direto
-        photos.put(id, angle, image, thumb).ifPresentOrElse(
-                old -> afterCommitAll(List.of(old.image(), nonNull(old.thumb())), List.of(image, thumb)),
-                () -> afterCommitAll(List.of(), List.of(image, thumb)));
+        photos.put(id, angle, image, thumb)
+                .ifPresent(old -> afterCommitAll(List.of(old.image(), nonNull(old.thumb())), List.of()));
         entities.refresh(v); // a capa (main_photo) mudou por SQL: a entidade em memória precisa ver
         return catalog.detail(id);
     }

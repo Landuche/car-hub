@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ApiProblem, toProblem } from '../../core/api/problem';
+import { Notice } from '../../core/notice';
 import { CRITERIA, Criterion, MIN_RATED, REVIEW_MAX, Review, ReviewsApi } from '../../core/api/reviews.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { num } from '../../shared/format';
@@ -211,6 +212,7 @@ export class ReviewsSection {
   protected readonly busy = signal(false);
   protected readonly confirmDelete = signal(false);
   protected readonly problem = signal<ApiProblem | null>(null);
+  private readonly notice = inject(Notice);
 
   protected readonly ratedCount = computed(() => Object.values(this.scores()).filter((v) => v !== undefined).length);
   /** Nota geral que vai sair: média dos critérios preenchidos. */
@@ -278,11 +280,14 @@ export class ReviewsSection {
       return;
     }
     this.busy.set(true);
+    this.problem.set(null);
     try {
       await this.api.remove(this.versionId());
       this.mine.set(null);
       this.resetForm(null);
       this.afterChange();
+    } catch (e) {
+      this.problem.set(toProblem(e));
     } finally {
       this.busy.set(false);
       this.confirmDelete.set(false);
@@ -290,15 +295,22 @@ export class ReviewsSection {
   }
 
   protected async moderate(r: Review): Promise<void> {
-    await this.api.moderate(r.id);
+    try {
+      await this.api.moderate(r.id);
+    } catch (e) {
+      this.notice.error(e);
+      return;
+    }
     if (this.mine()?.id === r.id) this.mine.set(null);
     this.afterChange();
   }
 
   protected async loadMore(): Promise<void> {
+    const id = this.versionId();
     this.loading.set(true);
     try {
-      const p = await this.api.page(this.versionId(), this.page + 1, PAGE);
+      const p = await this.api.page(id, this.page + 1, PAGE);
+      if (id !== this.versionId()) return; // trocou de versão enquanto carregava: descarta
       this.page = p.page;
       const seen = new Set(this.items().map((r) => r.id));
       this.items.update((list) => [...list, ...p.items.filter((r) => !seen.has(r.id))]);

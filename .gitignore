@@ -17,3 +17,8 @@ frontend/.angular/
 *.log
 .DS_Store
 Thumbs.db
+# Dados reais usados para alimentar o catálogo (ficam só na máquina; no Git vão o schema e os exemplos)
+docs/carhub-fotos-e-lacunas.md
+docs/carhub-importacao-completos.json
+docs/teste.json
+docs/tests.json

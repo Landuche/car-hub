@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { GarageApi, GarageCar, MAX_GARAGE_PHOTOS } from '../../core/api/garage.api';
 import { toProblem } from '../../core/api/problem';
+import { Notice } from '../../core/notice';
 import { AuthService } from '../../core/auth/auth.service';
 import { ImagePrepError, prepareImage } from '../../shared/image-prep';
 import { Avatar } from '../../shared/ui/avatar';
@@ -252,12 +253,24 @@ export class GarageCarPage {
     }
   }
 
+  private readonly notice = inject(Notice);
+
   protected async setAngle(photoId: number, value: string): Promise<void> {
-    this.car.set(await this.api.setAngle(this.car()!.id, photoId, (value || null) as PhotoAngle | null));
+    await this.attempt(async () =>
+      this.car.set(await this.api.setAngle(this.car()!.id, photoId, (value || null) as PhotoAngle | null)));
   }
 
   protected async setCover(photoId: number): Promise<void> {
-    this.car.set(await this.api.setCover(this.car()!.id, photoId));
+    await this.attempt(async () => this.car.set(await this.api.setCover(this.car()!.id, photoId)));
+  }
+
+  /** Ações rápidas: se falharem, o aviso global mostra o motivo. */
+  private async attempt(action: () => Promise<void>): Promise<void> {
+    try {
+      await action();
+    } catch (e) {
+      this.notice.error(e);
+    }
   }
 
   protected async removePhoto(photoId: number): Promise<void> {
@@ -267,7 +280,7 @@ export class GarageCarPage {
       return;
     }
     this.confirmPhoto.set(null);
-    this.car.set(await this.api.removePhoto(this.car()!.id, photoId));
+    await this.attempt(async () => this.car.set(await this.api.removePhoto(this.car()!.id, photoId)));
   }
 
   protected async save(): Promise<void> {
@@ -304,8 +317,11 @@ export class GarageCarPage {
       return;
     }
     const c = this.car()!;
-    await this.api.remove(c.id);
-    this.router.navigate(['/u', c.owner.slug]);
+    this.confirmCar.set(false);
+    await this.attempt(async () => {
+      await this.api.remove(c.id);
+      this.router.navigate(['/u', c.owner.slug]);
+    });
   }
 
   protected val(e: Event): string {

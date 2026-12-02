@@ -174,12 +174,20 @@ public class ParallelumClient implements FipeGateway {
         throw last;
     }
 
+    private final java.util.concurrent.atomic.AtomicLong requests = new java.util.concurrent.atomic.AtomicLong();
+
+    @Override
+    public long requestsMade() {
+        return requests.get();
+    }
+
     /** Uma chamada por vez, com a pausa mínima configurada. */
     private synchronized <T> T once(Supplier<T> call) {
         Duration since = Duration.between(lastCall, Instant.now());
         if (since.compareTo(props.requestInterval()) < 0) {
             sleep(props.requestInterval().minus(since));
         }
+        requests.incrementAndGet();
         try {
             return call.get();
         } finally {
