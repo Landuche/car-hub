@@ -1,6 +1,12 @@
 # CarHub
 
-Catálogo e comparador de carros: ficha técnica completa, preço FIPE mês a mês e opinião dedo dono.
+![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![Java 25](https://img.shields.io/badge/Java-25-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![Angular 22](https://img.shields.io/badge/Angular-22-DD0031?style=flat-square&logo=angular&logoColor=white)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker%20Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
+
+Catálogo e comparador de carros: ficha técnica completa, preço FIPE mês a mês e opinião do dono.
 
 **Spring Boot 4 (Java 25) · Angular 22 · PostgreSQL 16 · Docker Compose**
 
@@ -147,7 +153,7 @@ No front, os testes cobrem a tela de comparativo, o formulário da ficha, os for
 
 ## Uso de IA
 
-O código foi escrito com auxilio do Claude Code, a partir da especificação em [SPEC.md](SPEC.md). O processo foi este:
+O código foi escrito com auxílio do Claude Code, a partir da especificação em [SPEC.md](SPEC.md). O processo foi este:
 
 1. **Spec:** escrevi a especificação com o escopo, as regras e as telas.
 2. **Base:** o Claude Code implementou a base seguindo a spec, em marcos (catálogo, comparativo, admin, fotos, importação).
