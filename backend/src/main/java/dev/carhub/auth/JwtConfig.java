@@ -17,10 +17,11 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 
 /**
  * Access tokens JWT assinados com HMAC-SHA256 (emissor e API no mesmo serviço, um segredo só).
- * O segredo vem de JWT_SECRET; sem ele, de uma chave aleatória criada uma vez e guardada no banco.
+ * O segredo vem de JWT_SECRET; sem ele, de uma chave aleatória criada uma vez num arquivo (JWT_KEY_FILE).
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(AuthProperties.class)
@@ -29,12 +30,13 @@ class JwtConfig {
     private static final Logger log = LoggerFactory.getLogger(JwtConfig.class);
 
     @Bean
-    SecretKey jwtKey(AuthProperties props, AppSecrets secrets) {
+    SecretKey jwtKey(AuthProperties props) {
         byte[] secret;
         if (props.jwtSecret() == null || props.jwtSecret().isBlank()) {
-            // Sem JWT_SECRET: a chave é gerada na primeira subida e guardada no banco (logins sobrevivem a reinícios).
-            log.info("JWT_SECRET não definido: usando a chave gerada e guardada no banco.");
-            secret = secrets.getOrCreate("jwt", 32);
+            // Sem JWT_SECRET: chave gerada na primeira subida, num arquivo fora do banco (logins sobrevivem a reinícios).
+            Path file = Path.of(props.jwtKeyFile());
+            log.info("JWT_SECRET não definido: usando a chave do arquivo {}.", file.toAbsolutePath());
+            secret = JwtKeyFile.readOrCreate(file);
         } else {
             secret = props.jwtSecret().getBytes(StandardCharsets.UTF_8);
             if (secret.length < 32) {

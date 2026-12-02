@@ -107,6 +107,10 @@ public class AdminService {
         Version v = version(id);
         long modelId = v.getModel().getId();
         long brandId = v.getModel().getBrand().getId();
+        // Trava modelo e versão antes de contar: avaliação ou garagem nova dessa versão espera
+        // (e falha depois, sem apagar nada de ninguém); outra exclusão no mesmo modelo também.
+        db.sql("SELECT id FROM car_model WHERE id = :v FOR UPDATE").param("v", modelId).query(Long.class).list();
+        db.sql("SELECT id FROM car_version WHERE id = :v FOR UPDATE").param("v", id).query(Long.class).list();
         long reviews = count("SELECT count(*) FROM review WHERE version_id = :v", id);
         long garage = count("SELECT count(*) FROM garage_car WHERE version_id = :v", id);
         if (reviews + garage > 0) {

@@ -80,7 +80,10 @@ export class VersionEditor {
   readonly deleted = output<{ modelRemoved: boolean; brandRemoved: boolean }>();
 
   /** Excluir pede confirmação na própria tela (sem diálogo do navegador). */
-  protected readonly confirmingDelete = signal(false);
+  protected readonly confirmingDelete = linkedSignal<number | undefined, boolean>({
+    source: () => this.versionId(),
+    computation: () => false, // trocou de versão: a confirmação aberta não vale para a nova
+  });
 
   private readonly catalog = inject(CatalogApi);
   private readonly admin = inject(AdminApi);

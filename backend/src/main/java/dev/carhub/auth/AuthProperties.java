@@ -5,8 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import java.time.Duration;
 
 /**
- * @param jwtSecret     segredo HMAC dos access tokens (mín. 32 caracteres). Vazio = gera um aleatório ao subir
- *                      (bom para dev; todo mundo é deslogado a cada reinício)
+ * @param jwtSecret     segredo HMAC dos access tokens (mín. 32 caracteres). Vazio = usa a chave de jwtKeyFile
+ * @param jwtKeyFile    arquivo da chave gerada na primeira subida, quando não há jwtSecret (fora do banco)
  * @param accessTtl     validade do access token (curta: vive só na memória do front)
  * @param refreshTtl    validade do refresh token (cookie HttpOnly)
  * @param secureCookie  cookie só por HTTPS (ligar em produção)
@@ -16,6 +16,7 @@ import java.time.Duration;
 @ConfigurationProperties("carhub.auth")
 public record AuthProperties(
         String jwtSecret,
+        String jwtKeyFile,
         Duration accessTtl,
         Duration refreshTtl,
         boolean secureCookie,

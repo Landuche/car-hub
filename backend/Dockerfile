@@ -10,7 +10,8 @@ RUN ./gradlew --no-daemon bootJar -x test
 # ---- runtime ----
 FROM eclipse-temurin:25-jre
 WORKDIR /app
-RUN useradd --system --uid 1001 carhub && mkdir -p /data/media && chown carhub /data/media
+RUN useradd --system --uid 1001 carhub && mkdir -p /data/media /data/keys \
+    && chown carhub /data/media /data/keys && chmod 700 /data/keys
 COPY --from=build /src/build/libs/*.jar app.jar
 USER carhub
 EXPOSE 8080

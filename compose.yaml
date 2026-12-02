@@ -30,10 +30,12 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       MEDIA_DIR: /data/media
+      JWT_KEY_FILE: /data/keys/jwt.key
     ports:
       - "8080:8080"
     volumes:
       - media:/data/media
+      - keys:/data/keys
     depends_on:
       postgres:
         condition: service_healthy
@@ -48,3 +50,4 @@ services:
 volumes:
   pgdata:
   media:
+  keys:

@@ -11,6 +11,7 @@ import dev.carhub.shared.web.NotFoundException;
 import dev.carhub.shared.web.Problems;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -93,10 +94,12 @@ public class FipeSyncService {
             link(c, ref, counter);
         } catch (FipeException e) {
             saveError(c, null, e);
+        } catch (DataAccessException e) {
+            throw new NotFoundException("Versão " + versionId + " não encontrada");
         } finally {
             running.unlock();
         }
-        return store.sync(versionId).orElseThrow();
+        return store.sync(versionId).orElseThrow(() -> new NotFoundException("Versão " + versionId + " não encontrada"));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -131,21 +134,26 @@ public class FipeSyncService {
                 continue;
             }
             try {
-                Status st = action == Action.LINK ? link(c, ref, requests) : update(c, ref, requests);
-                switch (st) {
-                    case OK -> {
-                        if (action == Action.LINK) linked++;
-                        else updated++;
+                try {
+                    Status st = action == Action.LINK ? link(c, ref, requests) : update(c, ref, requests);
+                    switch (st) {
+                        case OK -> {
+                            if (action == Action.LINK) linked++;
+                            else updated++;
+                        }
+                        case NOT_FOUND -> notFound++;
+                        case ERROR -> errors++;
                     }
-                    case NOT_FOUND -> notFound++;
-                    case ERROR -> errors++;
+                } catch (QuotaExceededException e) {
+                    quota = true;
+                    pending++;
+                } catch (FipeException e) {
+                    saveError(c, ref, e);
+                    errors++;
                 }
-            } catch (QuotaExceededException e) {
-                quota = true;
-                pending++;
-            } catch (FipeException e) {
-                saveError(c, ref, e);
-                errors++;
+            } catch (DataAccessException e) {
+                // Em geral, a versão foi excluída no meio da rodada: segue com as outras.
+                log.warn("FIPE: versão {} não gravada ({}); seguindo com as próximas.", c.versionId(), e.getMostSpecificCause().getMessage());
             }
         }
         return new RunReport(start, Instant.now(), ref, linked, updated, removed, notFound, errors, pending,

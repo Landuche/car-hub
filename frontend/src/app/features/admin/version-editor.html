@@ -145,8 +145,8 @@
                      [disabled]="preparing() || saving()" (change)="onPick(slot.angle, picker)" />
             </label>
             @if (slot.pending || (slot.saved && !slot.removing)) {
-              <button type="button" class="absolute top-1.5 right-1.5 z-10 grid size-7 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-worst"
-                      (click)="slot.pending ? discardUpload(slot.pending.key) : toggleRemoval(slot.saved!.id)"
+              <button type="button" class="absolute top-1.5 right-1.5 z-10 grid size-7 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-worst disabled:opacity-40"
+                      [disabled]="saving()" (click)="slot.pending ? discardUpload(slot.pending.key) : toggleRemoval(slot.saved!.id)"
                       [attr.aria-label]="(slot.pending ? 'Descartar a foto nova de ' : 'Remover a foto de ') + slot.label"
                       [title]="slot.pending ? 'Descartar a nova' : 'Remover foto'">
                 <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -154,10 +154,10 @@
             }
             <div class="mt-1 flex h-6 items-center gap-2 text-xs">
               @if (slot.pending) {
-                <button type="button" class="text-ink-2 hover:text-ink" (click)="discardUpload(slot.pending.key)">Descartar a nova</button>
+                <button type="button" class="text-ink-2 hover:text-ink disabled:opacity-40" [disabled]="saving()" (click)="discardUpload(slot.pending.key)">Descartar a nova</button>
               } @else if (slot.saved) {
-                <button type="button" class="text-ink-2" [class.hover:text-worst]="!slot.removing" [class.font-medium]="slot.removing"
-                        (click)="toggleRemoval(slot.saved.id)">
+                <button type="button" class="text-ink-2 disabled:opacity-40" [class.hover:text-worst]="!slot.removing" [class.font-medium]="slot.removing"
+                        [disabled]="saving()" (click)="toggleRemoval(slot.saved.id)">
                   {{ slot.removing ? 'Desfazer remoção' : 'Remover foto' }}
                 </button>
               }
@@ -174,7 +174,7 @@
             @let removing = pendingRemovals().includes(o.id);
             <button type="button" class="relative h-16 w-24 overflow-hidden rounded-lg border-2 transition"
                     [class.border-worst]="removing" [class.border-transparent]="!removing" [class.opacity-40]="removing"
-                    (click)="toggleRemoval(o.id)" [attr.aria-label]="removing ? 'Manter esta foto' : 'Remover esta foto'"
+                    [disabled]="saving()" (click)="toggleRemoval(o.id)" [attr.aria-label]="removing ? 'Manter esta foto' : 'Remover esta foto'"
                     [title]="removing ? 'clique para manter' : 'clique para remover'">
               <img [src]="o.thumbUrl" alt="" class="h-full w-full object-cover" [class.grayscale]="removing" />
               <span class="absolute top-1 right-1 grid size-5 place-items-center rounded-full text-white {{ removing ? 'bg-worst' : 'bg-black/60' }}"
@@ -189,7 +189,7 @@
           }
           @for (u of otherUploads(); track u.key) {
             <button type="button" class="relative h-16 w-24 overflow-hidden rounded-lg border-2 border-accent"
-                    (click)="discardUpload(u.key)" title="clique para descartar">
+                    [disabled]="saving()" (click)="discardUpload(u.key)" title="clique para descartar">
               <img [src]="u.previewUrl" alt="" class="h-full w-full object-cover" />
               <span class="absolute right-1 bottom-1 rounded bg-accent px-1 text-[9px] font-semibold text-accent-ink">nova</span>
               <span class="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-black/60 text-white" aria-hidden="true">

@@ -30,8 +30,10 @@ spring:
 
 carhub:
   auth:
-    # Segredo dos access tokens (32+ caracteres). Vazio = aleatório a cada boot (dev).
+    # Segredo dos access tokens (32+ caracteres). Vazio = chave gerada uma vez no arquivo abaixo.
     jwt-secret: ${JWT_SECRET:}
+    # Onde fica a chave gerada (fora do banco: backups e dumps não a levam).
+    jwt-key-file: ${JWT_KEY_FILE:.keys/jwt.key}
     access-ttl: 15m
     refresh-ttl: 30d
     # true em produção (HTTPS): o cookie do refresh só trafega criptografado.
