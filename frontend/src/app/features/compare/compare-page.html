@@ -151,9 +151,6 @@
         </div>
 
         <!-- Tabela -->
-        @if (showFipeChart() && sections()[0]?.section?.id !== 'price') {
-          <ng-container [ngTemplateOutlet]="fipeChart" />
-        }
         @for (s of sections(); track s.section.id) {
           <section class="mt-8" [attr.aria-label]="s.section.title">
             <h2 class="sticky left-0 flex w-max items-baseline gap-2.5 pb-3">
@@ -212,9 +209,6 @@
               }
             </div>
           </section>
-          @if (s.section.id === 'price' && showFipeChart()) {
-            <ng-container [ngTemplateOutlet]="fipeChart" />
-          }
         } @empty {
           <p class="card mt-6 px-6 py-10 text-center text-sm text-ink-2">
             @if (onlyDiff()) { Nenhuma diferença nos campos preenchidos. } @else { Essas versões ainda não têm ficha preenchida. }
@@ -229,6 +223,11 @@
         </div>
       </div>
     </div>
+
+    <!-- Preço FIPE ao longo do tempo: no fim, depois da tabela -->
+    @if (showFipeChart()) {
+      <ng-container [ngTemplateOutlet]="fipeChart" />
+    }
 
     <!-- Comparativos relacionados: pares que outras pessoas compararam com estes carros -->
     @if (related.value().length) {
@@ -261,9 +260,8 @@
   </div>
 }
 
-<!-- Preço FIPE ao longo do tempo: logo depois da linha de preço -->
 <ng-template #fipeChart>
-      <section class="mt-8" aria-labelledby="fipe-compare-title">
+      <section class="mt-12" aria-labelledby="fipe-compare-title">
         <h2 id="fipe-compare-title" class="flex items-baseline gap-2.5 pb-3">
           <span class="font-display text-lg font-bold tracking-tight [font-stretch:112%]">Preço ao longo do tempo</span>
         </h2>
