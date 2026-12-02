@@ -55,7 +55,7 @@ Especificação original em [SPEC.md](SPEC.md).
 **Tudo pelo Docker Compose**
 
 ```bash
-cp .env.example .env      # e preencha JWT_SECRET (veja abaixo)
+cp .env.example .env      # tudo opcional; ajuste se quiser (veja abaixo)
 docker compose up --build
 # front: http://localhost:4200  ·  API: http://localhost:8080/api/versions
 ```
@@ -77,7 +77,7 @@ Os dados ficam nos volumes `pgdata` (banco) e `media` (fotos). `docker compose d
 |---|---|
 | `DB_PASSWORD` | Senha do Postgres. |
 | `SPRING_PROFILES_ACTIVE` | `seed` cadastra os carros de exemplo. |
-| `JWT_SECRET` | Segredo dos logins (32+ caracteres; `openssl rand -hex 32`). Sem ele, os logins caem a cada reinício. |
+| `JWT_SECRET` | Opcional. Segredo dos logins (32+ caracteres). Vazio, o backend gera uma chave na primeira subida e guarda no banco, então os logins sobrevivem a reinícios. |
 | `ADMIN_EMAIL` | A conta com esse e-mail vira `ADMIN` ao subir o backend. |
 | `ADMIN_PASSWORD` | Opcional: cria a conta admin direto, se ela ainda não existir. |
 | `FIPE_TOKEN` | Opcional: token gratuito do fipe.online, que aumenta a cota diária. |

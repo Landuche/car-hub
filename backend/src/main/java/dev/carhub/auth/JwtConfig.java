@@ -17,9 +17,11 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
 
-/** Access tokens JWT assinados com HMAC-SHA256 (emissor e API no mesmo serviço, um segredo só). */
+/**
+ * Access tokens JWT assinados com HMAC-SHA256 (emissor e API no mesmo serviço, um segredo só).
+ * O segredo vem de JWT_SECRET; sem ele, de uma chave aleatória criada uma vez e guardada no banco.
+ */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(AuthProperties.class)
 class JwtConfig {
@@ -27,12 +29,12 @@ class JwtConfig {
     private static final Logger log = LoggerFactory.getLogger(JwtConfig.class);
 
     @Bean
-    SecretKey jwtKey(AuthProperties props) {
+    SecretKey jwtKey(AuthProperties props, AppSecrets secrets) {
         byte[] secret;
         if (props.jwtSecret() == null || props.jwtSecret().isBlank()) {
-            log.warn("JWT_SECRET vazio: gerando um segredo aleatório. Logins não sobrevivem a reinícios.");
-            secret = new byte[32];
-            new SecureRandom().nextBytes(secret);
+            // Sem JWT_SECRET: a chave é gerada na primeira subida e guardada no banco (logins sobrevivem a reinícios).
+            log.info("JWT_SECRET não definido: usando a chave gerada e guardada no banco.");
+            secret = secrets.getOrCreate("jwt", 32);
         } else {
             secret = props.jwtSecret().getBytes(StandardCharsets.UTF_8);
             if (secret.length < 32) {
