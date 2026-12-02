@@ -1,8 +1,8 @@
 # Especificação — catálogo e comparador de carros
 
-> Nome provisório: **CarrosHub** (troque à vontade).
+> Nome provisório: **CarHub** (troque à vontade).
 > Inspirado no Carros na Web: ficha técnica, comparativo, preço FIPE e avaliações, com interface atual e responsiva.
-> **Não copiar** dados, textos ou imagens do Carros na Web. Toda ficha é cadastrada por nós (seed ou tela de admin) e toda foto é enviada por quem tem direito sobre ela.
+> **Não copiar** dados, textos ou imagens do Carros na Web. Toda ficha é cadastrada por nós (seed ou tela de admin).
 
 ---
 
@@ -17,7 +17,7 @@
 | Infra local | Docker Compose: `postgres`, `backend`, `frontend` |
 | Imagens | Armazenadas em disco (volume Docker) atrás de uma interface `ImageStorage`, para trocar por S3/MinIO depois sem mexer no domínio |
 
-Organização do backend por funcionalidade (como no Claudinho): `catalog`, `fipe`, `comparison`, `review`, `user`, `garage`, `auth`, `admin`, `shared`.
+Organização do backend por funcionalidade: `catalog`, `fipe`, `comparison`, `review`, `user`, `garage`, `auth`, `admin`, `shared`.
 
 ---
 
@@ -79,7 +79,7 @@ Regras:
 
 ## 4. Telas (Angular)
 
-Todas responsivas (celular primeiro). Visual limpo, moderno, modo escuro opcional.
+Todas responsivas (mobile first). Visual limpo, moderno, modo escuro opcional.
 
 1. **Início / busca** — busca por texto (marca, modelo, versão) com sugestões; filtros por marca, carroceria, faixa de ano e combustível; cards com foto, nome, ano, preço FIPE atual e nota média.
 2. **Ficha da versão** — cabeçalho (foto, nome, ano, preço FIPE, depreciação acumulada, nota média); seções recolhíveis da ficha técnica; métricas calculadas destacadas; **gráfico de linha da FIPE**; avaliações (lista + formulário se logado); botão “Adicionar ao comparativo” e “Tenho esse carro” (adiciona à garagem).
@@ -149,8 +149,6 @@ Migration/perfil `seed` que cria:
   - Volkswagen Passat 2.8 V6 — 1999 (B5, manual 5 marchas)
   - Honda Civic LXS 1.8 AT — 2010 (8ª geração, flex)
 - Espaço para mais ~10 versões cadastradas depois pelo admin.
-
-> Os valores da ficha do seed são preenchidos pelo dono do projeto a partir de fontes próprias (manual do proprietário, fabricante, conhecimento dos carros), **não** copiados do Carros na Web.
 
 ---
 
